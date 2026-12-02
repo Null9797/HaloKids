@@ -59,4 +59,21 @@ async function loadLatestRelease() {
   }
 }
 
+const copyQuarkButton = document.querySelector("[data-copy-quark]");
+if (copyQuarkButton) {
+  const share = document.getElementById("quark-share");
+  const status = document.getElementById("quark-copy-status");
+  copyQuarkButton.hidden = false;
+  copyQuarkButton.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(share.value);
+      status.textContent = "已复制。打开夸克网盘 App 即可使用。";
+    } catch {
+      share.focus();
+      share.select();
+      status.textContent = "已选中分享内容，请复制后打开夸克网盘 App。";
+    }
+  });
+}
+
 loadLatestRelease();

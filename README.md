@@ -3,7 +3,7 @@
   <h1>HaloKids</h1>
   <p><strong>为孩子设计的 Android 平板桌面</strong></p>
   <p>孩子从应用小屋选应用，家长设定使用时长、休息和答题加时。</p>
-  <p><a href="https://null9797.github.io/HaloKids/"><strong>官方网站</strong></a> · <a href="https://github.com/Null9797/HaloKids/releases/latest"><strong>下载正式版</strong></a> · <a href="INSTALL.md"><strong>安装与使用教程</strong></a> · <a href="https://github.com/Null9797/HaloKids/tree/v1.0.0"><strong>查看 1.0 源码</strong></a> · <a href="https://github.com/Null9797/HaloKids/issues/new/choose">反馈问题</a></p>
+  <p><a href="https://null9797.github.io/HaloKids/"><strong>官方网站</strong></a> · <a href="https://github.com/Null9797/HaloKids/releases/latest"><strong>下载正式版</strong></a> · <a href="#夸克网盘下载"><strong>网盘下载</strong></a> · <a href="INSTALL.md"><strong>安装与使用教程</strong></a> · <a href="https://github.com/Null9797/HaloKids/tree/v1.0.0"><strong>查看 1.0 源码</strong></a> · <a href="https://github.com/Null9797/HaloKids/issues/new/choose">反馈问题</a></p>
 </div>
 
 [![HaloKids 横屏首页，左侧显示时间余额，右侧为应用小屋](docs/screenshots/home-landscape.webp)](docs/screenshots/home-landscape.webp)
@@ -14,9 +14,22 @@ HaloKids 支持 **Android 8.0 及以上**，为平板的横屏和竖屏使用设
 
 | 你要做什么 | 从这里开始 |
 | --- | --- |
-| 首次安装和设置 | [下载正式 APK](https://github.com/Null9797/HaloKids/releases/latest) · [按教程设置](INSTALL.md) |
+| 首次安装和设置 | [下载正式 APK](https://github.com/Null9797/HaloKids/releases/latest) · [夸克网盘](#夸克网盘下载) · [按教程设置](INSTALL.md) |
 | 检查已有正式版的更新 | 在「家长设置 → 反馈与更新」点「检查更新」 |
 | 从早期 Debug 测试包迁移 | [了解签名差异和本地设置](INSTALL.md#从测试版换到正式版) |
+
+### 夸克网盘下载
+
+[打开夸克网盘分享](https://pan.quark.cn/s/249a4b43041d) · [到官网一键复制分享内容](https://null9797.github.io/HaloKids/#quark-download)
+
+打开分享页，或复制下方整段内容后打开夸克网盘 App。下载 APK 后可按[安装与使用教程](INSTALL.md)操作。
+
+```text
+我用夸克网盘给你分享了「HaloKids...平板桌面」，点击链接或复制整段内容，打开「夸克网盘APP」即可获取。
+亝低诶低诶并词哈由和无忛
+/~5a743chUTX~:/
+链接：https://pan.quark.cn/s/249a4b43041d
+```
 
 ## 日常体验
 
