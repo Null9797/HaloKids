@@ -37,6 +37,8 @@ HaloKids 是为 Android 平板设计的儿童桌面。孩子从应用小屋选�
 
 在「家长设置 → 反馈与更新」点「复制诊断信息」，再点「前往 GitHub 反馈」。诊断只包含版本、设备型号及权限状态，提交 Issue 前可自行查看和编辑。家长密码、规则、应用分组和答题状态保存在平板。检查更新访问本仓库的公开 Releases。
 
+![反馈与更新读取正式发布](docs/screenshots/feedback.webp)
+
 ## 构建与许可
 
 使用 JDK 17、Android SDK Platform 36 和项目附带的 Gradle Wrapper。
