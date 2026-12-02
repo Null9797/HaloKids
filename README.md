@@ -1,52 +1,52 @@
-# HaloKids
+<div align="center">
+  <img src="docs/logo.png" alt="HaloKids 的金色星星图标" width="120" height="120">
+  <h1>HaloKids</h1>
+  <p><strong>为孩子设计的 Android 平板桌面</strong></p>
+  <p>孩子从应用小屋选应用，家长设定使用时长、休息和答题加时。</p>
+  <p><a href="https://github.com/Null9797/HaloKids/releases/latest"><strong>下载正式版</strong></a> · <a href="INSTALL.md"><strong>安装与使用教程</strong></a> · <a href="https://github.com/Null9797/HaloKids/releases/download/v0.11.6/HaloKids-0.11.6-MuMu-demo.mp4">演示录屏</a> · <a href="https://github.com/Null9797/HaloKids/issues/new/choose">反馈问题</a></p>
+</div>
 
-HaloKids 是为 Android 平板设计的儿童桌面。孩子从应用小屋选择应用，家长设置可见应用、使用时长、休息和答题加时。
+[![HaloKids 横屏首页，左侧显示时间余额，右侧为应用小屋](docs/screenshots/home-landscape.webp)](docs/screenshots/home-landscape.webp)
 
-[下载正式版](https://github.com/Null9797/HaloKids/releases/latest) · [观看 MuMu 演示](https://github.com/Null9797/HaloKids/releases/download/v0.11.6/HaloKids-0.11.6-MuMu-demo.mp4) · [提交反馈](https://github.com/Null9797/HaloKids/issues/new/choose)
+## 下载与安装
 
-![MuMu 模拟器中的 HaloKids 横屏首页](docs/screenshots/home-landscape.webp)
+HaloKids 支持 **Android 8.0 及以上**，为平板的横屏和竖屏使用设计。打开最新 Release，在 **Assets（附件）**中选择 `HaloKids-版本号.apk`。
 
-## 给孩子和家长
-
-- **儿童桌面**支持横屏和竖屏。孩子在「学习」「故事」「玩一会儿」分组中看到家长选择的应用。
-- **使用时间**支持单次时长、每日上限、可用时段和休息间隔。打开应用开始计时，回首页暂停。家长验证密码后可临时加时。
-- **休息与答题**支持到点提醒。家长可按年龄、难度和科目设置题目。低龄选项支持离线朗读。符合规则时，答题可获得加时。
-- **家长设置**使用六位密码。平板系统支持时，可以设为默认桌面。跨应用休息提示和自动返回依赖系统授权，表现随 Android 版本和固件而变。
-
-## 安装
-
-1. 在 [Releases](https://github.com/Null9797/HaloKids/releases/latest) 下载 `HaloKids-版本号.apk`。支持 Android 8 及以上，优先为平板设计。
-2. 首次打开时按引导设置家长密码，再选应用和使用规则。系统权限可按需开启。
-3. 在「家长设置 → 反馈与更新」检查版本。检测到新版后可直接下载，由 Android 确认安装。
-
-自 0.11.6 起，GitHub 正式包使用 HaloKids 专用发布签名。安装过旧 Debug 测试包的设备需卸载旧包后再装正式版，卸载会清掉本机设置。以后的 GitHub 正式包沿用同一签名，可覆盖更新。
-
-## 实际界面
-
-以下画面来自 MuMu 模拟器，已去掉底部系统导航栏。休息和答题画面来自家长设置的预览。
-
-| 竖屏首页 | 家长空间 |
+| 你要做什么 | 从这里开始 |
 | --- | --- |
-| ![竖屏首页](docs/screenshots/home-portrait.webp) | ![家长设置概览](docs/screenshots/guardian.webp) |
+| 首次安装和设置 | [下载正式 APK](https://github.com/Null9797/HaloKids/releases/latest) · [按教程设置](INSTALL.md) |
+| 检查已有正式版的更新 | 在「家长设置 → 反馈与更新」点「检查更新」 |
+| 从早期 Debug 测试包迁移 | [了解签名差异和本地设置](INSTALL.md#从测试版换到正式版) |
 
-| 休息预览 | 答题预览 |
-| --- | --- |
-| ![休息页和答题入口](docs/screenshots/rest.webp) | ![答题页](docs/screenshots/quiz.webp) |
+## 日常体验
 
-## 反馈与数据
+- **应用小屋**按学习、故事和玩一会儿分组，只显示家长选择的应用。
+- **时间卡**显示本段和今日余额。从小屋打开应用开始计时，回到 HaloKids 首页暂停。
+- **休息与答题**可按年龄和难度设置。低龄题目支持离线朗读，达标后可在家长设定的规则内加时。
+- **家长空间**使用六位数字密码，支持可用时段、临时加时、语音提醒及一次性恢复码。默认桌面和跨应用提示取决于设备系统与授权。
 
-在「家长设置 → 反馈与更新」点「复制诊断信息」，再点「前往 GitHub 反馈」。诊断只包含版本、设备型号及权限状态，提交 Issue 前可自行查看和编辑。家长密码、规则、应用分组和答题状态保存在平板。检查更新访问本仓库的公开 Releases。
+## 平板界面预览
 
-![反馈与更新读取正式发布](docs/screenshots/feedback.webp)
+| 家长空间 | 休息页 | 答题 |
+| :---: | :---: | :---: |
+| [![家长空间概览](docs/screenshots/guardian.webp)](docs/screenshots/guardian.webp) | [![休息页和答题入口](docs/screenshots/rest.webp)](docs/screenshots/rest.webp) | [![答题界面](docs/screenshots/quiz.webp)](docs/screenshots/quiz.webp) |
 
-## 构建与许可
+[竖屏首页](docs/screenshots/home-portrait.webp) · [反馈与更新](docs/screenshots/feedback.webp) · [MuMu 演示](https://github.com/Null9797/HaloKids/releases/download/v0.11.6/HaloKids-0.11.6-MuMu-demo.mp4)
 
-使用 JDK 17、Android SDK Platform 36 和项目附带的 Gradle Wrapper。
+画面来自 MuMu 平板模拟器，底部系统导航栏已移出画面。休息和答题截图来自家长设置的预览。
+
+## 安装帮助与反馈
+
+[完整使用教程](INSTALL.md) · [常见问题](INSTALL.md#常见问题) · [最新发布与更新说明](https://github.com/Null9797/HaloKids/releases/latest)
+
+遇到问题时，可在「家长设置 → 反馈与更新」复制诊断，再按 Issue 模板说明复现步骤。密码、家庭规则、应用分组和答题状态保存在平板，应用内更新读取本仓库的公开 Releases。[查看已有 Issues](https://github.com/Null9797/HaloKids/issues) · [提交反馈](https://github.com/Null9797/HaloKids/issues/new/choose)
+
+## 开发与许可
+
+使用 JDK 17、Android SDK Platform 36 和仓库自带的 Gradle Wrapper。
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-反馈和更新指向 `Null9797/HaloKids`。维护正式版本请参阅 [发布流程](RELEASING.md)。
-
-代码采用 [Apache-2.0](LICENSE)。字体、声音等详见 [素材与许可说明](ASSETS.md)。
+[贡献说明](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [发布流程](RELEASING.md) · [Apache-2.0 许可](LICENSE) · [素材与许可说明](ASSETS.md)
