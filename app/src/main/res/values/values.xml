@@ -1,0 +1,19 @@
+<resources>
+    <string name="shelf_count">%1$d 个应用</string>
+    <string name="allowed_apps_count">%1$d 个已允许</string>
+    <string name="app_name">HaloKids</string>
+    <string name="home_return_name">HaloKids 自动返回</string>
+    <string name="home_return_description">孩子使用 HaloKids 时，误打开系统桌面就尝试回到儿童主页。仅识别桌面窗口的应用和界面标识。家长可以在 HaloKids 的桌面与恢复或在此关闭。</string>
+    <string name="wait_pin">请在 %1$d 秒后再试。</string>
+    <string name="ascii_field_value">%1$s</string>
+    <string name="rest_time_left">还要休息 %1$s</string>
+    <style name="HaloTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#4C3DBC</item>
+        <item name="android:windowBackground">#F2F0FF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

@@ -1,0 +1,11 @@
+name: 功能建议
+description: 分享儿童桌面、答题或家长设置的改进想法
+title: "[建议] "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: 想完成什么
+      description: 描述使用场景、遇到的困难和你期望的体验。
+    validations:
+      required: true

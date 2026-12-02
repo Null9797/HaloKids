@@ -1,0 +1,4 @@
+HaloKids includes the Kotlin standard library 2.2.10.
+Copyright JetBrains s.r.o. and contributors.
+Licensed under the Apache License, Version 2.0 (Apache-2.0.txt).
+Source: https://github.com/JetBrains/kotlin/tree/v2.2.10/libraries/stdlib

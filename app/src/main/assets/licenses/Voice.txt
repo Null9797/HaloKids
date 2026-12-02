@@ -1,0 +1,8 @@
+HaloKids Mandarin pack D (俏皮小精灵), 188 locally generated recordings.
+The original synthetic voice was generated with Qwen3-TTS VoiceDesign.
+The approved synthetic recording conditioned Qwen3-TTS Base for the matching clips.
+
+Model license: Apache 2.0. See Apache-2.0.txt.
+VoiceDesign: https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
+Base: https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base
+The application plays locally packaged AAC recordings.

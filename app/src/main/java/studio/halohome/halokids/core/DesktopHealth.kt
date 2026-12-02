@@ -1,0 +1,20 @@
+package studio.halohome.halokids.core
+
+internal object DesktopHealth {
+    const val HEARTBEAT_INTERVAL_MS = 8_000L
+    private const val HEARTBEAT_LIFETIME_MS = 25_000L
+    private const val WINDOW_EVENT_LIFETIME_MS = 4_000L
+    private const val RETURN_COOLDOWN_MS = 900L
+
+    fun armed(wanted: Boolean, boot: Int, armedBoot: Int?): Boolean =
+        wanted && armedBoot == boot
+
+    fun fresh(now: Long, heartbeat: Long, sameProcess: Boolean, sameBoot: Boolean): Boolean =
+        sameProcess && sameBoot && heartbeat >= 0 && now - heartbeat in 0L..HEARTBEAT_LIFETIME_MS
+
+    fun ready(wanted: Boolean, authorized: Boolean, connected: Boolean): Boolean =
+        wanted && authorized && connected
+
+    fun shouldReturn(now: Long, eventAt: Long, lastAttempt: Long): Boolean =
+        now - eventAt in 0L..WINDOW_EVENT_LIFETIME_MS && now - lastAttempt >= RETURN_COOLDOWN_MS
+}

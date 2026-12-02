@@ -1,0 +1,27 @@
+name: 问题与兼容性反馈
+description: 报告应用异常或 Android 平板兼容性问题
+title: "[问题] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 发生了什么
+      description: 请写出实际结果和你预期看到的结果。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 操作步骤
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostic
+    attributes:
+      label: 诊断信息
+      description: 在家长设置的「反馈与更新」复制后粘贴。请先检查公开文字和附件，避免包含密码和儿童资料。
+      render: text
+  - type: textarea
+    id: media
+    attributes:
+      label: 截图或录屏（可选）

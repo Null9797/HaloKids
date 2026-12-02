@@ -1,0 +1,36 @@
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+def updateRepository = 'Null9797/HaloKids'
+
+android {
+    namespace 'studio.halohome.halokids'
+    compileSdk 36
+    buildFeatures { buildConfig = true }
+    defaultConfig {
+        applicationId 'studio.halohome.halokids'
+        minSdk 26
+        targetSdk 36
+        versionCode 24
+        versionName '0.11.6'
+        buildConfigField 'String', 'UPDATE_REPOSITORY', groovy.json.JsonOutput.toJson(updateRepository)
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    androidResources { noCompress += ['m4a', 'ttf'] }
+    lint { abortOnError true }
+}
+kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20250517'
+}
