@@ -3,7 +3,7 @@
   <h1>HaloKids</h1>
   <p><strong>为孩子设计的 Android 平板桌面</strong></p>
   <p>孩子从应用小屋选应用，家长设定使用时长、休息和答题加时。</p>
-  <p><a href="https://github.com/Null9797/HaloKids/releases/latest"><strong>下载正式版</strong></a> · <a href="INSTALL.md"><strong>安装与使用教程</strong></a> · <a href="https://github.com/Null9797/HaloKids/tree/v1.0.0"><strong>查看 1.0 源码</strong></a> · <a href="https://github.com/Null9797/HaloKids/issues/new/choose">反馈问题</a></p>
+  <p><a href="https://null9797.github.io/HaloKids/"><strong>官方网站</strong></a> · <a href="https://github.com/Null9797/HaloKids/releases/latest"><strong>下载正式版</strong></a> · <a href="INSTALL.md"><strong>安装与使用教程</strong></a> · <a href="https://github.com/Null9797/HaloKids/tree/v1.0.0"><strong>查看 1.0 源码</strong></a> · <a href="https://github.com/Null9797/HaloKids/issues/new/choose">反馈问题</a></p>
 </div>
 
 [![HaloKids 横屏首页，左侧显示时间余额，右侧为应用小屋](docs/screenshots/home-landscape.webp)](docs/screenshots/home-landscape.webp)

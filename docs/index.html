@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121029">
+  <meta name="description" content="HaloKids 是开源的安卓平板儿童桌面。家长可以选择孩子看到的应用，设定使用时长、休息和答题加时。">
+  <meta property="og:title" content="HaloKids · 给孩子的安卓平板桌面">
+  <meta property="og:description" content="家长定好规则，孩子从自己的应用小屋里选。">
+  <meta property="og:image" content="https://null9797.github.io/HaloKids/screenshots/home-landscape.webp">
+  <link rel="canonical" href="https://null9797.github.io/HaloKids/">
+  <link rel="icon" href="logo.png" type="image/png">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
+  <title>HaloKids · 给孩子的安卓平板桌面</title>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="page header-inner">
+      <a class="brand" href="#top" aria-label="HaloKids 首页">
+        <img src="logo.png" alt="" width="42" height="42">
+        <span>HaloKids</span>
+      </a>
+      <nav aria-label="网站导航">
+        <a href="#features">功能</a>
+        <a href="#gallery">界面</a>
+        <a href="#help">安装与帮助</a>
+        <a href="https://github.com/Null9797/HaloKids">GitHub</a>
+      </nav>
+      <a class="button button-small" href="#download">下载</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="top" class="hero">
+      <div class="page hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow">为安卓平板设计的儿童桌面</p>
+          <h1>家长定好规则，<br>孩子自己选。</h1>
+          <p class="lead">给孩子一个清楚的应用小屋。家长选好能用的应用、时长和休息安排，孩子打开平板就能看懂。</p>
+          <div class="actions">
+            <a class="button button-primary" data-apk href="https://github.com/Null9797/HaloKids/releases/download/v1.0.0/HaloKids-1.0.0.apk">下载正式版 APK</a>
+            <a class="button button-secondary" href="#help">安装使用教程</a>
+          </div>
+          <ul class="hero-meta" aria-label="系统和版本">
+            <li data-version>v1.0.0 正式版</li>
+            <li>Android 8.0+</li>
+            <li>免费开源</li>
+          </ul>
+        </div>
+        <div class="hero-visual">
+          <figure class="screen landscape">
+            <img src="screenshots/home-landscape.webp" alt="横屏首页，左侧是时间卡，右侧是学习、故事和玩一会儿三个应用分组" width="1600" height="900" fetchpriority="high">
+          </figure>
+          <figure class="screen phone">
+            <img src="screenshots/home-portrait.webp" alt="竖屏首页，时间卡在上，应用小屋在下" width="1043" height="1750">
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="page section" aria-labelledby="feature-title">
+      <div class="section-heading">
+        <h2 id="feature-title">平板怎么用，<br>孩子和家长都看得明白。</h2>
+        <p>从打开一个应用到休息，每一步都有清楚的提示。</p>
+      </div>
+      <div class="features">
+        <article class="feature feature-lavender">
+          <span class="feature-topic">应用小屋</span>
+          <h3>孩子只看到家长选好的应用</h3>
+          <p>把应用分进学习、故事和玩一会儿。新装的应用需要家长允许才会出现在小屋。</p>
+          <ul class="pills" aria-label="应用分组">
+            <li>学习</li><li>故事</li><li>玩一会儿</li>
+          </ul>
+        </article>
+        <article class="feature feature-blue">
+          <span class="feature-topic">使用时间</span>
+          <h3>每次多久、每天多久，分别设好</h3>
+          <p>从小屋打开应用开始计时，回到 HaloKids 首页暂停。家长还可以设置可用时段、休息时长或临时加时。</p>
+          <dl class="time-example" aria-label="规则示例">
+            <div><dt>单次</dt><dd>20 <small>分钟</small></dd></div>
+            <div><dt>每日</dt><dd>90 <small>分钟</small></dd></div>
+            <div><dt>休息</dt><dd>10 <small>分钟</small></dd></div>
+          </dl>
+        </article>
+      </div>
+      <div class="rest-story">
+        <div>
+          <p class="eyebrow">到点提醒与小挑战</p>
+          <h3>玩够了，先休息一下。</h3>
+          <p>开应用时可以听见还剩多少时间。到点后，休息页会提示下一次何时可用。平板支持且完成相应授权时，可从其他应用自动进入休息页。</p>
+          <p>家长也能按年龄和科目开启答题加时。1–3 岁的题目可离线听题，点选时会读出答案。答题达标后的奖励受家长规则约束。</p>
+        </div>
+        <a class="rest-image" href="screenshots/rest.webp">
+          <img src="screenshots/rest.webp" alt="休息页显示休息倒计时和答题挑战入口" width="1600" height="900" loading="lazy">
+        </a>
+      </div>
+    </section>
+
+    <section id="gallery" class="page section gallery" aria-labelledby="gallery-title">
+      <div class="section-heading">
+        <h2 id="gallery-title">看看平板上的 HaloKids。</h2>
+        <p>画面取自 MuMu 平板模拟器。休息页和答题图为应用内预览。</p>
+      </div>
+      <div class="gallery-tabs" role="tablist" aria-label="界面预览">
+        <button id="tab-landscape" type="button" role="tab" aria-controls="view-landscape" aria-selected="true">横屏首页</button>
+        <button id="tab-portrait" type="button" role="tab" aria-controls="view-portrait" aria-selected="false" tabindex="-1">竖屏首页</button>
+        <button id="tab-parent" type="button" role="tab" aria-controls="view-parent" aria-selected="false" tabindex="-1">家长空间</button>
+        <button id="tab-quiz" type="button" role="tab" aria-controls="view-quiz" aria-selected="false" tabindex="-1">答题挑战</button>
+      </div>
+      <div class="gallery-stage">
+        <figure id="view-landscape" role="tabpanel" aria-labelledby="tab-landscape" tabindex="0">
+          <a href="screenshots/home-landscape.webp">
+            <img src="screenshots/home-landscape.webp" alt="横屏首页的时间卡和应用小屋" width="1600" height="900" loading="lazy">
+          </a>
+          <figcaption>横屏把时间与小屋并排展示，滑动应用列表时仍能看到时间。</figcaption>
+        </figure>
+        <figure id="view-portrait" role="tabpanel" aria-labelledby="tab-portrait" tabindex="0" hidden>
+          <a class="gallery-portrait" href="screenshots/home-portrait.webp">
+            <img src="screenshots/home-portrait.webp" alt="竖屏首页和上下排列的时间卡、应用小屋" width="1043" height="1750" loading="lazy">
+          </a>
+          <figcaption>竖屏把时间卡放在上面，下面留给应用列表。</figcaption>
+        </figure>
+        <figure id="view-parent" role="tabpanel" aria-labelledby="tab-parent" tabindex="0" hidden>
+          <a href="screenshots/guardian.webp">
+            <img src="screenshots/guardian.webp" alt="家长空间的概览和设置菜单" width="1600" height="900" loading="lazy">
+          </a>
+          <figcaption>家长用六位数字密码验证后，可编辑规则和应用分组。</figcaption>
+        </figure>
+        <figure id="view-quiz" role="tabpanel" aria-labelledby="tab-quiz" tabindex="0" hidden>
+          <a href="screenshots/quiz.webp">
+            <img src="screenshots/quiz.webp" alt="题目和三个可点选的答案" width="1600" height="900" loading="lazy">
+          </a>
+          <figcaption>小挑战按年龄与科目生成题目，答完可看讲解。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="download" class="page section" aria-labelledby="download-title">
+      <div class="download">
+        <div>
+          <p class="eyebrow" data-version>v1.0.0 正式版</p>
+          <h2 id="download-title">把 HaloKids 装到平板。</h2>
+          <p>支持 Android 8.0 及以上。已安装 GitHub 正式版的设备可保留家长密码和规则，直接覆盖升级。</p>
+        </div>
+        <div class="download-actions">
+          <a class="button button-primary" data-apk href="https://github.com/Null9797/HaloKids/releases/download/v1.0.0/HaloKids-1.0.0.apk">下载正式版 APK</a>
+          <a href="https://github.com/Null9797/HaloKids/releases/latest">查看发布说明</a>
+          <a data-checksum href="https://github.com/Null9797/HaloKids/releases/download/v1.0.0/SHA256SUMS.txt">SHA-256 校验文件</a>
+          <a data-source href="https://github.com/Null9797/HaloKids/releases/download/v1.0.0/HaloKids-1.0.0-source.zip">完整源码 ZIP</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="help" class="page section help" aria-labelledby="help-title">
+      <div class="section-heading">
+        <h2 id="help-title">安装与帮助</h2>
+      </div>
+      <div class="help-grid">
+        <div>
+          <ol class="setup-steps">
+            <li><strong>打开 APK</strong><span>从平板浏览器或文件管理器打开。按系统提示允许此来源安装应用。</span></li>
+            <li><strong>设置家长密码和规则</strong><span>选择应用分组、单次时长、每日上限和休息安排。</span></li>
+            <li><strong>按需要授权</strong><span>若设备提供 HaloKids 的默认桌面选项，可以在系统中选用。</span></li>
+          </ol>
+          <a class="button button-secondary" href="https://github.com/Null9797/HaloKids/blob/main/INSTALL.md">查看详细安装与使用教程</a>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>系统里找不到 HaloKids 默认桌面？</summary>
+            <p>保留系统桌面，从 HaloKids 图标进入即可。默认桌面、开机解锁直达和跨应用休息提醒取决于平板系统及授权。</p>
+          </details>
+          <details>
+            <summary>以前装过 Debug 测试版？</summary>
+            <p>如果遇到签名冲突，请先保存想沿用的设置，再卸载旧测试版和安装正式版。卸载会清除旧版本的本地数据。</p>
+          </details>
+          <details>
+            <summary>以后怎么更新或反馈？</summary>
+            <p>打开「家长设置 → 反馈与更新」可检查新版或复制诊断。可以到 GitHub 反馈，提交前请检查文字和截图中的个人信息。</p>
+          </details>
+          <a href="https://github.com/Null9797/HaloKids/issues/new/choose">到 GitHub 提交反馈</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="page footer-inner">
+      <a class="brand" href="#top">
+        <img src="logo.png" alt="" width="36" height="36" loading="lazy">
+        <span>HaloKids</span>
+      </a>
+      <p>独立开源项目 · Apache-2.0</p>
+      <a href="https://github.com/Null9797/HaloKids">GitHub 源码</a>
+    </div>
+  </footer>
+</body>
+</html>
