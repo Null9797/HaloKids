@@ -3,7 +3,7 @@
   <h1>HaloKids</h1>
   <p><strong>为孩子设计的 Android 平板桌面</strong></p>
   <p>孩子从应用小屋选应用，家长设定使用时长、休息和答题加时。</p>
-  <p><a href="https://github.com/Null9797/HaloKids/releases/latest"><strong>下载正式版</strong></a> · <a href="INSTALL.md"><strong>安装与使用教程</strong></a> · <a href="https://github.com/Null9797/HaloKids/releases/download/v0.11.6/HaloKids-0.11.6-MuMu-demo.mp4">演示录屏</a> · <a href="https://github.com/Null9797/HaloKids/issues/new/choose">反馈问题</a></p>
+  <p><a href="https://github.com/Null9797/HaloKids/releases/latest"><strong>下载正式版</strong></a> · <a href="INSTALL.md"><strong>安装与使用教程</strong></a> · <a href="https://github.com/Null9797/HaloKids/tree/v1.0.0"><strong>查看 1.0 源码</strong></a> · <a href="https://github.com/Null9797/HaloKids/issues/new/choose">反馈问题</a></p>
 </div>
 
 [![HaloKids 横屏首页，左侧显示时间余额，右侧为应用小屋](docs/screenshots/home-landscape.webp)](docs/screenshots/home-landscape.webp)
@@ -31,7 +31,7 @@ HaloKids 支持 **Android 8.0 及以上**，为平板的横屏和竖屏使用设
 | :---: | :---: | :---: |
 | [![家长空间概览](docs/screenshots/guardian.webp)](docs/screenshots/guardian.webp) | [![休息页和答题入口](docs/screenshots/rest.webp)](docs/screenshots/rest.webp) | [![答题界面](docs/screenshots/quiz.webp)](docs/screenshots/quiz.webp) |
 
-[竖屏首页](docs/screenshots/home-portrait.webp) · [反馈与更新](docs/screenshots/feedback.webp) · [MuMu 演示](https://github.com/Null9797/HaloKids/releases/download/v0.11.6/HaloKids-0.11.6-MuMu-demo.mp4)
+[竖屏首页](docs/screenshots/home-portrait.webp) · [反馈与更新](docs/screenshots/feedback.webp)
 
 画面来自 MuMu 平板模拟器，底部系统导航栏已移出画面。休息和答题截图来自家长设置的预览。
 
@@ -41,7 +41,11 @@ HaloKids 支持 **Android 8.0 及以上**，为平板的横屏和竖屏使用设
 
 遇到问题时，可在「家长设置 → 反馈与更新」复制诊断，再按 Issue 模板说明复现步骤。密码、家庭规则、应用分组和答题状态保存在平板，应用内更新读取本仓库的公开 Releases。[查看已有 Issues](https://github.com/Null9797/HaloKids/issues) · [提交反馈](https://github.com/Null9797/HaloKids/issues/new/choose)
 
-## 开发与许可
+## 源码与构建
+
+[浏览 1.0 源码](https://github.com/Null9797/HaloKids/tree/v1.0.0) · [下载 1.0 完整源码 ZIP](https://github.com/Null9797/HaloKids/releases/download/v1.0.0/HaloKids-1.0.0-source.zip)
+
+源码包含 Android 应用、界面与配音资源、单元测试和 Gradle 构建文件。
 
 使用 JDK 17、Android SDK Platform 36 和仓库自带的 Gradle Wrapper。
 

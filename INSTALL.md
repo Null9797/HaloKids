@@ -28,20 +28,20 @@
 从同一个 Release 下载 `SHA256SUMS.txt`，并比对当前 APK 文件的哈希。把示例文件名替换为实际下载的文件名。
 
 ```sh
-shasum -a 256 HaloKids-0.11.6.apk
+shasum -a 256 HaloKids-1.0.0.apk
 ```
 
 Windows PowerShell 可用以下命令。
 
 ```powershell
-Get-FileHash .\HaloKids-0.11.6.apk -Algorithm SHA256
+Get-FileHash .\HaloKids-1.0.0.apk -Algorithm SHA256
 ```
 
 </details>
 
 ### 从测试版换到正式版
 
-GitHub 正式版自 0.11.6 起使用专用签名。早期 Debug 测试包需要先卸载，再安装正式 APK。卸载会清除测试包的家长密码、应用分组、规则和已用时间。如要沿用这些配置，先记下分组和规则，安装后重新填写。
+1.0 与 GitHub 上的 0.11.6 使用同一发布签名。早期 Debug 测试包需要先卸载，再安装正式 APK。卸载会清除测试包的家长密码、应用分组、规则和已用时间。如要沿用这些配置，先记下分组和规则，安装后重新填写。
 
 已经在用 GitHub 正式版的设备，可以用相同签名的更新包覆盖安装。[Android 应用签名说明](https://developer.android.com/studio/publish/app-signing)
 

@@ -11,8 +11,8 @@ android {
         applicationId 'studio.halohome.halokids'
         minSdk 26
         targetSdk 36
-        versionCode 24
-        versionName '0.11.6'
+        versionCode 25
+        versionName '1.0.0'
         buildConfigField 'String', 'UPDATE_REPOSITORY', groovy.json.JsonOutput.toJson(updateRepository)
     }
     buildTypes {
