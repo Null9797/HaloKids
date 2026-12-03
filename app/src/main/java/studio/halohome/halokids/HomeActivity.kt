@@ -704,12 +704,17 @@ open class HomeActivity : Activity() {
         if (guardian) parent(guide) else if (!vault.configured) guide()
     }
 
-    internal fun openPermissionSetting(access: SetupAccess) = parent {
+    internal fun openPermissionSetting(access: SetupAccess) =
+        openParentSystemSetting("系统未提供此入口，可以从设备设置查找相关权限。") {
+            permissions.openSettings(this, access)
+        }
+
+    private fun openParentSystemSetting(unavailable: String, open: () -> Boolean) = parent {
         desktop.leaveChildHome()
         returnToRestSettings = true
-        if (!permissions.openSettings(this, access)) {
+        if (!open()) {
             returnToRestSettings = false
-            tell("系统未提供此入口，可以从设备设置查找相关权限。")
+            tell(unavailable)
         }
     }
 
@@ -1270,7 +1275,35 @@ open class HomeActivity : Activity() {
     internal fun isDefaultHome(): Boolean =
         defaultHomeOnResume ?: defaultHaloHome().also { defaultHomeOnResume = it }
 
-    internal fun requestHome() = openPermissionSetting(SetupAccess.HOME)
+    internal fun requestHome() = parent {
+        val openSystemSettings = {
+            openParentSystemSetting("请在设备设置中查找「默认应用 → 桌面应用」。") {
+                launchSystemHomeSettings()
+            }
+        }
+        if (isDefaultHome()) {
+            openSystemSettings()
+        } else {
+            glassDialog(
+                "默认桌面",
+                label(
+                    "在系统列表选择 HaloKids，按系统主页键检查是否生效。" +
+                        "列表里没有 HaloKids 时，可以从应用图标进入。",
+                    16, muted,
+                ),
+                listOf(
+                    GlassAction("打开系统桌面设置") { popup ->
+                        popup.dismiss()
+                        openSystemSettings()
+                    },
+                    GlassAction("设为默认桌面", true) { popup ->
+                        popup.dismiss()
+                        openPermissionSetting(SetupAccess.HOME)
+                    },
+                ),
+            )
+        }
+    }
 
     internal fun switchSystemHome() = parent {
         desktop.disable()
@@ -1299,9 +1332,7 @@ open class HomeActivity : Activity() {
     internal fun openAccessibilitySettings() = openPermissionSetting(SetupAccess.ACCESSIBILITY)
 
     internal fun systemHomes() {
-        try {
-            startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
-        } catch (_: RuntimeException) {
+        if (!launchSystemHomeSettings()) {
             info("系统未提供桌面选择页", "请在系统设置中寻找「应用 → 默认应用 → 桌面应用」。也可以从 HaloKids 应用图标进入。")
         }
     }
@@ -1309,7 +1340,12 @@ open class HomeActivity : Activity() {
     @Deprecated("Activity result bridge for the system desktop selector")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 42 && !isDefaultHome()) tell("当前未设为默认桌面，仍可从 HaloKids 图标打开。")
+        if (requestCode == REQUEST_HOME_ROLE) {
+            // Android can deliver the result before onResume invalidates the old state.
+            defaultHomeOnResume = null
+            if (resultCode != RESULT_OK && !isDefaultHome())
+                tell("当前未设为默认桌面。可打开系统桌面设置，或继续使用 HaloKids 图标。")
+        }
     }
 }
 

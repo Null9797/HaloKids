@@ -154,6 +154,8 @@ class PermissionGuideActivity : Activity() {
                 put(label(
                     when {
                         granted -> "已开启"
+                        access == SetupAccess.HOME ->
+                            "系统列表没有 HaloKids 时，可以继续从应用图标打开。"
                         access == SetupAccess.ACCESSIBILITY && family.desktop.authorized ->
                             "系统已授权，等待自动返回服务连接。"
                         access == SetupAccess.OVERLAY -> "也可以使用已开启的通知或语音提醒。"
@@ -171,7 +173,16 @@ class PermissionGuideActivity : Activity() {
                 put(guideActions(access, granted, sideBySide))
                 if (!granted) {
                     gap(if (landscape) 3 else 5)
-                    put(toolbarAction("稍后设置", click = ::done), WRAP)
+                    if (access == SetupAccess.HOME) {
+                        put((if (sideBySide) row() else col()).apply {
+                            isBaselineAligned = false
+                            put(toolbarAction("稍后设置", click = ::done), WRAP)
+                            gap(7)
+                            put(toolbarAction("打开系统桌面设置") {
+                                askHome { launchSystemHomeSettings() }
+                            }, WRAP)
+                        })
+                    } else put(toolbarAction("稍后设置", click = ::done), WRAP)
                 }
             }
         }
@@ -223,10 +234,22 @@ class PermissionGuideActivity : Activity() {
             askedForNotification = true
             return
         }
-        if (access == SetupAccess.HOME) permissions.awaitingHomeChoice(true)
-        if (!permissions.openSettings(this, access)) {
-            if (access == SetupAccess.HOME) permissions.awaitingHomeChoice(false)
+        if (access == SetupAccess.HOME) {
+            askHome { permissions.openSettings(this, access) }
+        } else if (!permissions.openSettings(this, access)) {
             Toast.makeText(this, "系统未提供入口，可以先跳过。", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun askHome(open: () -> Boolean) {
+        permissions.awaitingHomeChoice(true)
+        if (!open()) {
+            permissions.awaitingHomeChoice(false)
+            Toast.makeText(
+                this,
+                "可在设备的「默认应用 → 桌面应用」里查看，也可以先跳过。",
+                Toast.LENGTH_LONG,
+            ).show()
         }
     }
 

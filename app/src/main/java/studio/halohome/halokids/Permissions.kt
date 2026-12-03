@@ -99,38 +99,41 @@ internal class HaloPermissions(
     }
 }
 
-internal fun Context.defaultHaloHome(): Boolean =
+internal fun Context.haloHomeRoleHeld(): Boolean? {
+    if (Build.VERSION.SDK_INT < 29) return null
+    return runCatching {
+        val roles = getSystemService(RoleManager::class.java) ?: return@runCatching null
+        if (roles.isRoleAvailable(RoleManager.ROLE_HOME)) roles.isRoleHeld(RoleManager.ROLE_HOME)
+        else null
+    }.getOrNull()
+}
+
+internal fun Context.resolvesToHaloHome(): Boolean? =
     runCatching {
-            if (Build.VERSION.SDK_INT >= 29) {
-                val roles = getSystemService(RoleManager::class.java)
-                if (roles.isRoleAvailable(RoleManager.ROLE_HOME))
-                    return roles.isRoleHeld(RoleManager.ROLE_HOME)
-            }
-            packageManager
-                .resolveActivity(
-                    Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
-                    PackageManager.MATCH_DEFAULT_ONLY,
-                )
-                ?.activityInfo
-                ?.packageName == packageName
-        }
-        .getOrDefault(false)
+        packageManager.resolveActivity(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+            PackageManager.MATCH_DEFAULT_ONLY,
+        )?.activityInfo?.packageName?.let { it == packageName }
+    }.getOrNull()
+
+internal fun Context.defaultHaloHome(): Boolean =
+    haloHomeRoleHeld() ?: (resolvesToHaloHome() == true)
+
+internal const val REQUEST_HOME_ROLE = 42
 
 @Suppress("DEPRECATION") // The system role dialog identifies the caller via the result request.
 internal fun Activity.requestHaloHome(): Boolean {
-    if (Build.VERSION.SDK_INT >= 29) {
-        val roles = getSystemService(RoleManager::class.java)
-        if (
-            roles.isRoleAvailable(RoleManager.ROLE_HOME) &&
-                runCatching {
-                        startActivityForResult(
-                            roles.createRequestRoleIntent(RoleManager.ROLE_HOME),
-                            42,
-                        )
-                    }
-                    .isSuccess
-        )
-            return true
-    }
-    return runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }.isSuccess
+    if (Build.VERSION.SDK_INT >= 29 &&
+        runCatching {
+            val roles = getSystemService(RoleManager::class.java) ?: return@runCatching false
+            if (!roles.isRoleAvailable(RoleManager.ROLE_HOME)) return@runCatching false
+            startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_HOME), REQUEST_HOME_ROLE)
+            true
+        }.getOrDefault(false)
+    ) return true
+
+    return launchSystemHomeSettings()
 }
+
+internal fun Activity.launchSystemHomeSettings(): Boolean =
+    runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }.isSuccess

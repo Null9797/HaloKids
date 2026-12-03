@@ -93,7 +93,18 @@ private fun HomeActivity.diagnostics(): String {
         "HaloKids " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")",
         "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")",
         "设备：" + Build.MANUFACTURER + " " + Build.MODEL,
+        "系统版本：" + Build.DISPLAY,
         "默认桌面：" + status(SetupAccess.HOME),
+        "系统 Home 角色：" + when (haloHomeRoleHeld()) {
+            true -> "已持有"
+            false -> "未持有"
+            null -> "不可查询"
+        },
+        "系统主页解析：" + when (resolvesToHaloHome()) {
+            true -> "HaloKids"
+            false -> "未指向 HaloKids"
+            null -> "不可查询"
+        },
         "通知权限：" + status(SetupAccess.NOTIFICATIONS),
         "无障碍自动返回：" + status(SetupAccess.ACCESSIBILITY),
         "使用情况访问权：" + status(SetupAccess.USAGE),

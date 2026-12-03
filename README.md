@@ -3,7 +3,7 @@
   <h1>HaloKids</h1>
   <p><strong>为孩子设计的 Android 平板桌面</strong></p>
   <p>孩子从应用小屋选应用，家长设定使用时长、休息和答题加时。</p>
-  <p><a href="https://null9797.github.io/HaloKids/"><strong>官方网站</strong></a> · <a href="https://github.com/Null9797/HaloKids/releases/latest"><strong>下载正式版</strong></a> · <a href="#夸克网盘下载"><strong>网盘下载</strong></a> · <a href="INSTALL.md"><strong>安装与使用教程</strong></a> · <a href="https://github.com/Null9797/HaloKids/tree/v1.0.0"><strong>查看 1.0 源码</strong></a> · <a href="https://github.com/Null9797/HaloKids/issues/new/choose">反馈问题</a></p>
+  <p><a href="https://null9797.github.io/HaloKids/"><strong>官方网站</strong></a> · <a href="https://github.com/Null9797/HaloKids/releases/latest"><strong>下载正式版</strong></a> · <a href="#夸克网盘下载"><strong>网盘下载</strong></a> · <a href="INSTALL.md"><strong>安装与使用教程</strong></a> · <a href="https://github.com/Null9797/HaloKids/tree/v1.1.0"><strong>查看 1.1 源码</strong></a> · <a href="https://github.com/Null9797/HaloKids/issues/new/choose">反馈问题</a></p>
 </div>
 
 [![HaloKids 横屏首页，左侧显示时间余额，右侧为应用小屋](docs/screenshots/home-landscape.webp)](docs/screenshots/home-landscape.webp)
@@ -22,7 +22,7 @@ HaloKids 支持 **Android 8.0 及以上**，为平板的横屏和竖屏使用设
 
 [打开夸克网盘分享](https://pan.quark.cn/s/249a4b43041d) · [到官网一键复制分享内容](https://null9797.github.io/HaloKids/#quark-download)
 
-打开分享页，或复制下方整段内容后打开夸克网盘 App。下载 APK 后可按[安装与使用教程](INSTALL.md)操作。
+打开分享页，或复制下方整段内容后打开夸克网盘 App。下载 APK 后可按[安装与使用教程](INSTALL.md)操作。 网盘文件版本以分享页为准，下载 1.1 正式版可使用 [GitHub Releases](https://github.com/Null9797/HaloKids/releases/tag/v1.1.0)。
 
 ```text
 我用夸克网盘给你分享了「HaloKids...平板桌面」，点击链接或复制整段内容，打开「夸克网盘APP」即可获取。
@@ -56,7 +56,7 @@ HaloKids 支持 **Android 8.0 及以上**，为平板的横屏和竖屏使用设
 
 ## 源码与构建
 
-[浏览 1.0 源码](https://github.com/Null9797/HaloKids/tree/v1.0.0) · [下载 1.0 完整源码 ZIP](https://github.com/Null9797/HaloKids/releases/download/v1.0.0/HaloKids-1.0.0-source.zip)
+[浏览 1.1 源码](https://github.com/Null9797/HaloKids/tree/v1.1.0) · [下载 1.1 完整源码 ZIP](https://github.com/Null9797/HaloKids/releases/download/v1.1.0/HaloKids-1.1.0-source.zip)
 
 源码包含 Android 应用、界面与配音资源、单元测试和 Gradle 构建文件。
 
