@@ -16,14 +16,14 @@
 <p align="center">
   <a href="https://null9797.github.io/HaloKids/#download"><img src="docs/images/official.png" width="129" alt="官网下载"></a>
   <a href="https://github.com/Null9797/HaloKids/releases/tag/v2.0.0"><img src="docs/images/github.png" width="129" alt="GitHub 下载"></a>
-  <a href="https://pan.quark.cn/s/e606d95eef8f"><img src="docs/images/quark.png" width="129" alt="夸克网盘"></a>
-  <a href="https://pan.baidu.com/s/184DuxLTCRKDnpF6cknFmtg?pwd=inwr"><img src="docs/images/baidu.png" width="129" alt="百度网盘"></a>
-  <a href="https://pan.xunlei.com/s/VP8IpaRoKctsIVgrBv6JNt1WA1?pwd=4kjj#"><img src="docs/images/xunlei.png" width="129" alt="迅雷网盘"></a>
-  <a href="https://drive.uc.cn/s/9fa309c2e9e64?public=1"><img src="docs/images/uc.png" width="129" alt="UC 网盘"></a>
+  <a href="https://pan.quark.cn/s/00ea6ad001fb"><img src="docs/images/quark.png" width="129" alt="夸克网盘"></a>
+  <a href="https://pan.baidu.com/s/1gJnFp8iZ-WpVOe9-5sQQaw?pwd=k5wm"><img src="docs/images/baidu.png" width="129" alt="百度网盘"></a>
+  <a href="https://pan.xunlei.com/s/VP9uplqbxcbW-Bx0u-u9EOX7A1?pwd=twsv#"><img src="docs/images/xunlei.png" width="129" alt="迅雷网盘"></a>
+  <a href="https://drive.uc.cn/s/b8ebce9d7ea34?public=1"><img src="docs/images/uc.png" width="129" alt="UC 网盘"></a>
 </p>
 
-<p align="center"><strong><a href="https://github.com/Null9797/HaloKids/releases/download/v2.0.0/HaloKids-2.0.0.apk">直接下载 APK</a>　·　<a href="https://github.com/Null9797/HaloKids/releases/download/v2.0.0/HaloKids-2.0.0-source.zip">完整源码 ZIP</a>　·　<a href="INSTALL.md">图文教程</a>　·　<a href="https://github.com/Null9797/HaloKids/releases/tag/v2.0.0">2.0 更新说明</a></strong></p>
-<p align="center"><sub>百度提取码 inwr　·　迅雷提取码 4kjj　·　网盘版本以文件名为准，最新正式版请优先选 GitHub。</sub></p>
+<p align="center"><strong><a href="https://github.com/Null9797/HaloKids/releases/download/v2.0.0/HaloKids-2.0.0.apk">直接下载 APK</a>　·　<a href="https://github.com/Null9797/HaloKids/releases/download/v2.0.0/HaloKids-2.0.0-source.zip">完整源码 ZIP</a>　·　<a href="https://null9797.github.io/HaloKids/HaloKids-2.0-guide.pdf">安装使用教程 PDF</a>　·　<a href="INSTALL.md">在线图文版</a>　·　<a href="https://github.com/Null9797/HaloKids/releases/tag/v2.0.0">2.0 更新说明</a></strong></p>
+<p align="center"><sub>百度提取码 k5wm　·　迅雷提取码 twsv　·　网盘版本以文件名为准，最新正式版请优先选 GitHub。</sub></p>
 
 ## 一台平板，两种桌面
 
@@ -53,7 +53,7 @@
 | 已安装 2.0 系列测试版 | 正式版使用版本码 31。请手动覆盖一次，保留原密码和分组，不要先卸载。[签名差异说明](INSTALL.md#从测试版换到正式版) |
 | 系统列表中没有 HaloKids | 从图标进入。「桌面与恢复 → 检查桌面」可以核对按 Home 的实际去向。[排查方法](INSTALL.md#默认桌面与系统权限) |
 
-[下载校验值](https://github.com/Null9797/HaloKids/releases/download/v2.0.0/SHA256SUMS.txt) · [网盘链接与提取码](https://null9797.github.io/HaloKids/#mirrors) · [历史版本](https://github.com/Null9797/HaloKids/releases)
+[从安装到使用 · 16 页 PDF](https://null9797.github.io/HaloKids/HaloKids-2.0-guide.pdf) · [下载校验值](https://github.com/Null9797/HaloKids/releases/download/v2.0.0/SHA256SUMS.txt) · [网盘链接与提取码](https://null9797.github.io/HaloKids/#mirrors) · [历史版本](https://github.com/Null9797/HaloKids/releases)
 
 ## 2.0 有哪些变化
 
