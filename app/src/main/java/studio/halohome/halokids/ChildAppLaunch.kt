@@ -12,6 +12,7 @@ internal fun Family.rewardTarget(reading: Reading): String? =
     reading.rewardApp?.takeIf { apps.launchIntent(it) != null }
 
 internal fun Family.openChildApp(context: Context, key: String, receiptId: Long? = null): Reading? {
+    if (Household.adult) return null
     val intent = apps.launchIntent(key) ?: return null
     var previous: Book? = null
     val opened =

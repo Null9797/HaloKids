@@ -24,6 +24,12 @@ import org.json.JSONObject
 import studio.halohome.halokids.core.ReleaseRepository
 import studio.halohome.halokids.core.ReleaseVersion
 
+/** Avoid a request on every HOME tap, without treating an offline failure as a full-day success. */
+internal fun withinUpdateInterval(now: Long, last: Long, failed: Boolean): Boolean {
+    val delay = if (failed) 15L * 60_000 else 24L * 60 * 60_000
+    return last >= 0 && now >= last && now - last < delay
+}
+
 internal class UpdateProblem(message: String) : IOException(message)
 
 /** One version check/download at a time. State and listeners are used on the UI thread. */
@@ -48,6 +54,8 @@ internal class UpdateCenter(
     var message: String? = null
         private set
 
+    var failed = false
+        private set
     private val downloaded: File?
         get() = offer?.let { published ->
             // The final filename is committed only after download and signature checks succeed.
@@ -71,17 +79,20 @@ internal class UpdateCenter(
         val now = System.currentTimeMillis()
         val last = settings.getLong("checked_at", Long.MIN_VALUE)
         if (!manual && settings.getString("checked_repo", null) == repo.path &&
-            now - last in 0 until CHECK_INTERVAL)
+            withinUpdateInterval(now, last, settings.getBoolean("check_failed", false)))
             return
 
         work = Work.CHECKING
         message = null
+        failed = false
         changed()
         worker.execute {
             val result = runCatching { releases.latest(repo, current) }
             main.post {
                 work = null
+                failed = result.isFailure
                 val cache = settings.edit().putLong("checked_at", now).putString("checked_repo", repo.path)
+                cache.putBoolean("check_failed", result.isFailure)
                 if (result.isSuccess) {
                     offer = result.getOrNull()
                     cache.putString("offer_repo", repo.path).putString("offer", offer?.json())
@@ -100,6 +111,7 @@ internal class UpdateCenter(
         if (work != null || ready) return
         work = Work.DOWNLOADING
         message = null
+        failed = false
         changed()
         worker.execute {
             val token = next.token()
@@ -118,6 +130,7 @@ internal class UpdateCenter(
             if (temporary.exists()) temporary.delete()
             main.post {
                 work = null
+                failed = result.isFailure
                 if (result.isSuccess) {
                     message = "已下载并核对安装包，可以安装。"
                 } else {

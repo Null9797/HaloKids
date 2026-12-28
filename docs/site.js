@@ -1,79 +1,98 @@
-const tabs = Array.from(document.querySelectorAll(".gallery-tabs [role='tab']"));
-
-function selectTab(target) {
-  for (const tab of tabs) {
-    const selected = tab === target;
-    tab.setAttribute("aria-selected", String(selected));
-    tab.tabIndex = selected ? 0 : -1;
-    document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
-  }
+'use strict';
+const $=q=>document.querySelector(q);
+const screens=Array.from(document.querySelectorAll('.screen'));
+const tabs=Array.from(document.querySelectorAll('[data-tab]'));
+const dots=Array.from(document.querySelectorAll('[data-n]'));
+const hero=$('#tablet'), light=$('dialog'), reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const label=el=>el.querySelector('h3').textContent;
+let slide=0, current=0, album=screens, ticker, playing=!reduce.matches, messageTimer;
+function choose(index){
+  slide=(index+dots.length)%dots.length;
+  const item=screens[+dots[slide].dataset.n];
+  hero.href=item.href;
+  const image=hero.querySelector('img');
+  image.src=item.href;
+  image.alt=label(item);
+  hero.setAttribute('aria-label','放大查看'+label(item));
+  $('#caption').textContent=label(item);
+  dots.forEach((d,i)=>d.setAttribute('aria-pressed',i===slide?'true':'false'));
 }
-
-for (const [index, tab] of tabs.entries()) {
-  tab.addEventListener("click", () => selectTab(tab));
-  tab.addEventListener("keydown", (event) => {
-    const next = {
-      ArrowLeft: tabs[(index + tabs.length - 1) % tabs.length],
-      ArrowRight: tabs[(index + 1) % tabs.length],
-      Home: tabs[0],
-      End: tabs[tabs.length - 1],
-    }[event.key];
-    if (!next) return;
-    event.preventDefault();
-    selectTab(next);
-    next.focus();
-  });
+function schedule(){
+  clearInterval(ticker);
+  $('#play').setAttribute('aria-label',playing?'暂停轮播':'播放轮播');
+  $('#play use').setAttribute('href',playing?'#i-pause':'#i-play');
+  if(playing&&!document.hidden&&!light.open) ticker=setInterval(()=>choose(slide+1),6200);
 }
-
-async function loadLatestRelease() {
-  const repository = "https://github.com/Null9797/HaloKids";
-  const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), 4500);
-  try {
-    const result = await fetch("https://api.github.com/repos/Null9797/HaloKids/releases/latest", {
-      headers: { Accept: "application/vnd.github+json" },
-      signal: timeout.signal,
-    });
-    if (!result.ok) return;
-    const release = await result.json();
-    const tag = release.tag_name;
-    if (release.draft || release.prerelease || typeof tag !== "string" ||
-        !/^v(?:0|[1-9]\d{0,5})(?:\.(?:0|[1-9]\d{0,5})){2}$/.test(tag) ||
-        !Array.isArray(release.assets)) return;
-    const version = tag.slice(1);
-    const hasAsset = (name) => release.assets.some((asset) => asset.name === name && asset.state === "uploaded");
-    const apk = "HaloKids-" + version + ".apk";
-    if (!hasAsset(apk)) return;
-    const download = repository + "/releases/download/" + tag + "/";
-    const source = "HaloKids-" + version + "-source.zip";
-    for (const link of document.querySelectorAll("[data-apk]")) link.href = download + apk;
-    for (const label of document.querySelectorAll("[data-version]")) label.textContent = tag + " 正式版";
-    document.querySelector("[data-checksum]").href = hasAsset("SHA256SUMS.txt")
-      ? download + "SHA256SUMS.txt" : repository + "/releases/tag/" + tag;
-    document.querySelector("[data-source]").href = hasAsset(source)
-      ? download + source : repository + "/archive/refs/tags/" + tag + ".zip";
-  } catch {
-    // The bundled release links are usable when GitHub's API is unavailable.
-  } finally {
-    clearTimeout(timer);
-  }
+function pause(){playing=false;schedule()}
+$('#play').onclick=()=>{playing=!playing;schedule()};
+dots.forEach((dot,i)=>dot.onclick=()=>{pause();choose(i)});
+$('.controls').hidden=false;
+document.addEventListener('visibilitychange',schedule);
+reduce.addEventListener?.('change',()=>{if(reduce.matches)pause()});
+schedule();
+function filter(key){
+  screens.forEach(card=>card.hidden=key!=='all'&&key!==card.dataset.kind);
+  tabs.forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.tab===key)));
 }
-
-const copyQuarkButton = document.querySelector("[data-copy-quark]");
-if (copyQuarkButton) {
-  const share = document.getElementById("quark-share");
-  const status = document.getElementById("quark-copy-status");
-  copyQuarkButton.hidden = false;
-  copyQuarkButton.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(share.value);
-      status.textContent = "已复制。打开夸克网盘 App 即可使用。";
-    } catch {
-      share.focus();
-      share.select();
-      status.textContent = "已选中分享内容，请复制后打开夸克网盘 App。";
-    }
-  });
+tabs.forEach(t=>t.onclick=()=>filter(t.dataset.tab));
+$('.tabs').hidden=false;
+filter('kid');
+function followLink(){
+  const item=screens.find(el=>'#'+el.id===location.hash);
+  if(item&&item.hidden){filter(item.dataset.kind);item.scrollIntoView()}
 }
-
-loadLatestRelease();
+window.addEventListener('hashchange',followLink);
+followLink();
+function preview(i){
+  current=(i+album.length)%album.length;
+  const card=album[current];
+  $('#light-title').textContent=label(card)+'　'+(current+1)+' / '+album.length;
+  $('#zoomed').src=card.href;
+  $('#zoomed').alt=card.querySelector('img').alt;
+  $('#description').textContent=card.querySelector('p').textContent;
+}
+function openViewer(event,el,group){
+  if(event.metaKey||event.ctrlKey||event.shiftKey||!light.showModal)return;
+  event.preventDefault();
+  album=group;
+  preview(group.indexOf(el));
+  light.showModal();
+  schedule();
+}
+hero.onclick=e=>openViewer(e,screens[+dots[slide].dataset.n],screens);
+screens.forEach(card=>card.onclick=e=>openViewer(e,card,screens.filter(s=>!s.hidden)));
+$('#close').onclick=()=>light.close();
+light.addEventListener('close',schedule);
+light.onclick=e=>{if(e.target===light)light.close()};
+$('#prev').onclick=()=>preview(current-1);
+$('#next').onclick=()=>preview(current+1);
+light.onkeydown=e=>{if(e.key==='ArrowLeft')preview(current-1);if(e.key==='ArrowRight')preview(current+1)};
+function swipe(node,move){
+  let x=0,y=0;
+  node.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});
+  node.addEventListener('touchend',e=>{
+    const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;
+    if(!e.touches.length&&Math.abs(dx)>50&&Math.abs(dx)>1.6*Math.abs(dy))move(dx<0?1:-1)
+  },{passive:true});
+}
+swipe(hero,step=>{pause();choose(slide+step)});
+swipe($('#zoomed'),step=>preview(current+step));
+function menu(open){
+  $('#nav').classList.toggle('open',open);
+  $('.menu').setAttribute('aria-expanded',String(open));
+  $('.menu').setAttribute('aria-label',open?'收起菜单':'展开菜单');
+  $('.menu use').setAttribute('href',open?'#i-close':'#i-menu');
+}
+$('.menu').onclick=()=>menu(!$('#nav').classList.contains('open'));
+document.addEventListener('click',e=>{if(!e.target.closest('.menu'))menu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#nav').classList.contains('open')){menu(false);$('.menu').focus()}});
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
+ const link=b.parentElement.querySelector('a');
+ const text=link.href;
+ try{
+   await navigator.clipboard.writeText(text);
+   clearTimeout(messageTimer);
+   $('#copied').textContent=link.querySelector('span').firstChild.textContent+'链接已复制';
+   messageTimer=setTimeout(()=>$('#copied').textContent='',2300);
+ }catch{window.prompt('请手动复制分享链接',text)}
+});

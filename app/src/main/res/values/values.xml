@@ -6,7 +6,6 @@
     <string name="home_return_description">孩子使用 HaloKids 时，误打开系统桌面就尝试回到儿童主页。仅识别桌面窗口的应用和界面标识。家长可以在 HaloKids 的桌面与恢复或在此关闭。</string>
     <string name="wait_pin">请在 %1$d 秒后再试。</string>
     <string name="ascii_field_value">%1$s</string>
-    <string name="rest_time_left">还要休息 %1$s</string>
     <style name="HaloTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">#4C3DBC</item>

@@ -146,7 +146,7 @@ data class Challenge(
     val index: Int = 0,
     val score: Int = 0,
     val selected: Int = -1,
-    val questionVersion: Int = 2,
+    val questionVersion: Int = PracticeBank.VERSION,
 )
 
 data class Receipt(
@@ -328,6 +328,8 @@ object Policy {
                 )
         }
         if (b.restUntil in 1..t) b = b.copy(restUntil = 0, attempted = false, challenge = null)
+        // A failed result belongs only to its break. A positive receipt instead follows reserve.
+        if (b.restUntil == 0L && b.receipt?.awarded == 0L) b = b.copy(receipt = null)
         val paused = b.paused
         if (
             paused != null && (paused.until <= t || (!b.parentSession && !b.rules.open(r.minute)))

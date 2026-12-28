@@ -1,104 +1,26 @@
-
 package studio.halohome.halokids
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.ColorFilter
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
-import android.graphics.Paint
-import android.graphics.PixelFormat
-import android.graphics.Rect
 import android.graphics.Typeface
-import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.util.LruCache
-import kotlin.math.roundToInt
+import android.os.Build
 
-internal enum class GlassMood { CHILD, PARENT, REST }
-
-private object GlassImages {
-    private val images = object : LruCache<Int, Bitmap>(24 * 1024 * 1024) {
-        override fun sizeOf(key: Int, value: Bitmap) = value.allocationByteCount
-    }
-
-    @Synchronized
-    fun get(context: Context, id: Int): Bitmap =
-        images[id] ?: BitmapFactory.decodeResource(
-            context.resources, id, BitmapFactory.Options().apply { inSampleSize = 2 },
-        ).also { images.put(id, it) }
-
-    fun warm(context: Context) {
-        val id = if (context.resources.configuration.screenWidthDp >
-            context.resources.configuration.screenHeightDp
-        ) R.drawable.glass_light_land else R.drawable.glass_light_port
-        get(context, id)
-    }
+internal enum class GlassMood(val colors: IntArray) {
+    CHILD(intArrayOf(0xffcbebfa.toInt(), 0xffdfefff.toInt(), 0xffa1e6d2.toInt())),
+    PARENT(intArrayOf(0xffe6f5ff.toInt(), 0xffc6e9ff.toInt())),
+    REST(intArrayOf(0xffbfccff.toInt(), 0xffefe8ff.toInt(), 0xffddd9ff.toInt())),
 }
 
-internal fun warmGlassImages(context: Context) = GlassImages.warm(context)
-
-internal class GlassLight(private val context: Context) : Drawable() {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val source = Rect()
-    private var frame: Bitmap? = null
-    private var parentFilter: ColorFilter? = null
-    private var restFilter: ColorFilter? = null
-
+// Keep the native fallback available without loading any full-screen bitmap on startup.
+internal class GlassLight : GradientDrawable(Orientation.TL_BR, GlassMood.CHILD.colors) {
     var mood = GlassMood.CHILD
         set(value) {
-            if (field == value) return
-            field = value
-            paint.colorFilter = when (value) {
-                GlassMood.CHILD -> null
-                GlassMood.PARENT -> parentFilter ?: filter(.85f, 0f, 0f, 0f).also { parentFilter = it }
-                GlassMood.REST -> restFilter ?: filter(.89f, -2f, 1f, 4f).also { restFilter = it }
+            if (field != value) {
+                field = value
+                colors = value.colors
             }
-            invalidateSelf()
         }
-
-    private fun filter(saturation: Float, r: Float, g: Float, b: Float) =
-        ColorMatrixColorFilter(ColorMatrix().apply {
-            setSaturation(saturation)
-            postConcat(ColorMatrix(floatArrayOf(
-                1f, 0f, 0f, 0f, r,
-                0f, 1f, 0f, 0f, g,
-                0f, 0f, 1f, 0f, b,
-                0f, 0f, 0f, 1f, 0f,
-            )))
-        })
-
-    override fun onBoundsChange(bounds: Rect) {
-        if (bounds.width() <= 0 || bounds.height() <= 0) return
-        val wide = bounds.width() >= bounds.height()
-        val picture = GlassImages.get(context, if (wide) R.drawable.glass_light_land else R.drawable.glass_light_port)
-        val scale = maxOf(bounds.width().toFloat() / picture.width, bounds.height().toFloat() / picture.height)
-        val clipW = (bounds.width() / scale).roundToInt().coerceIn(1, picture.width)
-        val clipH = (bounds.height() / scale).roundToInt().coerceIn(1, picture.height)
-        val x = (picture.width - clipW) / 2
-        val y = (picture.height - clipH) / 2
-        source.set(x, y, x + clipW, y + clipH)
-        frame = picture
-    }
-
-    override fun draw(canvas: Canvas) {
-        frame?.let { canvas.drawBitmap(it, source, bounds, paint) } ?: canvas.drawColor(paper)
-    }
-
-    override fun setAlpha(alpha: Int) {
-        paint.alpha = alpha
-        invalidateSelf()
-    }
-
-    override fun setColorFilter(colorFilter: ColorFilter?) {
-        paint.colorFilter = colorFilter
-        invalidateSelf()
-    }
-
-    @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.OPAQUE
 }
 
 internal fun Context.glass(fill: Int = white, radius: Int = 28, strong: Boolean = false) =
@@ -124,20 +46,10 @@ private fun mixWhite(color: Int) = Color.rgb(
     (Color.blue(color) * 3 + 255) / 4,
 )
 
-private object GlassFonts {
-    private val faces = mutableMapOf<Int, Typeface>()
-
-    @Synchronized
-    fun get(context: Context, weight: Int): Typeface =
-        faces.getOrPut(weight) {
-            runCatching {
-                Typeface.Builder(context.assets, "fonts/NotoSansSC.ttf")
-                    .setFontVariationSettings("'wght' $weight")
-                    .setWeight(weight)
-                    .setFallback("sans-serif")
-                    .build()
-            }.getOrNull() ?: Typeface.create("sans-serif", if (weight >= 650) Typeface.BOLD else Typeface.NORMAL)
-        }
-}
-
-internal fun Context.uiTypeface(weight: Int = 400) = GlassFonts.get(this, weight)
+internal fun Context.uiTypeface(weight: Int = 400): Typeface =
+    if (Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.DEFAULT, weight, false)
+    else when {
+        weight >= 650 -> Typeface.DEFAULT_BOLD
+        weight >= 500 -> Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        else -> Typeface.DEFAULT
+    }

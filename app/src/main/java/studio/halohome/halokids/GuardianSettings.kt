@@ -490,7 +490,7 @@ internal fun HomeActivity.quizRulesPage() {
         else Subject.entries
     fun subjectName(subject: Subject) =
         when {
-            quiz.band == Band.TODDLER && subject == Subject.NUMBER -> "数星星"
+            quiz.band == Band.TODDLER && subject == Subject.NUMBER -> "看图数数"
             quiz.band == Band.TODDLER && subject == Subject.PATTERN -> "形状和颜色"
             else -> subject.title
         }

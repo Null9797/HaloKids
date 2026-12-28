@@ -1,4 +1,6 @@
-HaloKids Mandarin pack D (俏皮小精灵), 188 locally generated recordings.
+HaloKids Mandarin pack D (俏皮小精灵), 298 locally generated recordings.
+216 clips for accompanied quizzes, including compatible prompts for previous sessions.
+82 existing time, reminder and preview clips.
 The original synthetic voice was generated with Qwen3-TTS VoiceDesign.
 The approved synthetic recording conditioned Qwen3-TTS Base for the matching clips.
 

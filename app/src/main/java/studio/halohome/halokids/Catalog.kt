@@ -29,6 +29,10 @@ class Catalog(private val context: Context) {
             override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
         }
 
+    // Shared by the guardian, launcher entry and HOME. App scans alone do not track assignments.
+    var assignmentRevision = 0L
+        private set
+
     private data class Identity(val key: String, val updated: Long)
 
     private fun identity(
@@ -111,13 +115,21 @@ class Catalog(private val context: Context) {
     }
 
     fun assign(item: AppItem, group: Group?) {
-        val edit = prefs.edit()
-        if (group == null) edit.remove(item.key) else edit.putString(item.key, group.name)
-        check(edit.commit())
+        val previous = this.group(item)
+        if (previous == group) return
+        if (!prefs.edit().putString(item.key, group?.name).commit()) {
+            // SharedPreferences updates its memory map even when the durable write fails.
+            prefs.edit().putString(item.key, previous?.name).apply()
+            error("Could not persist the application group")
+        }
+        assignmentRevision++
     }
 
-    fun launchIntent(key: String): Intent? {
-        if (storedGroup(key) == null) return null
+    fun launchIntent(key: String): Intent? = if (storedGroup(key) == null) null else verifiedIntent(key)
+
+    fun parentIntent(item: AppItem): Intent? = if (Household.adult) verifiedIntent(item.key) else null
+
+    private fun verifiedIntent(key: String): Intent? {
         val component = ComponentName.unflattenFromString(key.substringBefore('|')) ?: return null
         return try {
             if (identity(component).key != key) return null

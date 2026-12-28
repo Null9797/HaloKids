@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import studio.halohome.halokids.core.HomeChoice
 
 internal enum class SetupAccess(val title: String, val explanation: String, val mark: Mark) {
     NOTIFICATIONS("通知权限", "在其他应用里显示到点提醒，也可以从通知回到休息页。", Mark.INFO),
@@ -59,7 +60,7 @@ internal class HaloPermissions(
 
     fun applyRecommendation() {
         if (rest.overlayAllowed)
-            rest.enableAutomaticPage()
+            rest.defaultNotificationsIfUnset()
     }
 
     fun openSettings(activity: Activity, access: SetupAccess): Boolean {
@@ -117,7 +118,7 @@ internal fun Context.resolvesToHaloHome(): Boolean? =
     }.getOrNull()
 
 internal fun Context.defaultHaloHome(): Boolean =
-    haloHomeRoleHeld() ?: (resolvesToHaloHome() == true)
+    HomeChoice.resolve(haloHomeRoleHeld(), resolvesToHaloHome()) == HomeChoice.ACTIVE
 
 internal const val REQUEST_HOME_ROLE = 42
 
@@ -127,6 +128,9 @@ internal fun Activity.requestHaloHome(): Boolean {
         runCatching {
             val roles = getSystemService(RoleManager::class.java) ?: return@runCatching false
             if (!roles.isRoleAvailable(RoleManager.ROLE_HOME)) return@runCatching false
+            // The role dialog may immediately return success for a stale role holder.
+            // A user can make an explicit new choice in the system settings instead.
+            if (roles.isRoleHeld(RoleManager.ROLE_HOME)) return@runCatching false
             startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_HOME), REQUEST_HOME_ROLE)
             true
         }.getOrDefault(false)

@@ -87,20 +87,24 @@ internal fun HomeActivity.feedbackPage() {
     putGuardianCards(update, feedback, 228)
 }
 
-private fun HomeActivity.diagnostics(): String {
-    fun status(access: SetupAccess) = if (permissions.granted(access)) "已开启" else "未开启"
+internal fun HomeActivity.diagnostics(
+    role: Boolean? = haloHomeRoleHeld(),
+    actual: Boolean? = resolvesToHaloHome(),
+    granted: (SetupAccess) -> Boolean = permissions::granted,
+): String {
+    fun status(access: SetupAccess) = if (granted(access)) "已开启" else "未开启"
     return listOf(
         "HaloKids " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")",
         "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")",
         "设备：" + Build.MANUFACTURER + " " + Build.MODEL,
         "系统版本：" + Build.DISPLAY,
         "默认桌面：" + status(SetupAccess.HOME),
-        "系统 Home 角色：" + when (haloHomeRoleHeld()) {
+        "系统 Home 角色：" + when (role) {
             true -> "已持有"
             false -> "未持有"
             null -> "不可查询"
         },
-        "系统主页解析：" + when (resolvesToHaloHome()) {
+        "系统主页解析：" + when (actual) {
             true -> "HaloKids"
             false -> "未指向 HaloKids"
             null -> "不可查询"

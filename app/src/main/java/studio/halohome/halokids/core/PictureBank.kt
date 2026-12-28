@@ -59,9 +59,10 @@ data class PictureQuestion(
     val sayPrompt: String,
     val pictures: List<Picture> = emptyList(),
     val stars: Int = 0,
+    val scene: List<Picture> = emptyList(),
 ) {
     fun answerVoice(index: Int, value: Int) =
-        pictures.getOrNull(index)?.let { "pick-" + it.id } ?: "pick-number-$value"
+        pictures.getOrNull(index)?.let { "pick-" + it.id } ?: if (stars > 0) "pick-number-$value" else "number-$value"
 }
 
 /** Picture labels, spatial shapes, colors and counting questions for accompanied play. */

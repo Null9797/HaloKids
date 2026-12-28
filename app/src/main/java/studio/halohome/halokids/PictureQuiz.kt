@@ -29,6 +29,19 @@ internal fun ChallengeSurface.pictureQuizPage(
             minimumHeight = dp(if (wide) 270 else 224)
             put(label(question.prompt, if (wide) 34 else 26, ink, true).centerText().heading())
             gap(16)
+            if (cue.scene.isNotEmpty()) {
+                val available = (if (wide) contentDp / 2 else contentDp) - 68
+                val side = (available / cue.scene.size).coerceIn(34, 72)
+                put(row().apply {
+                    gravity = Gravity.CENTER
+                    cue.scene.forEach { p ->
+                        put(label(p.glyph, side * 2 / 3, pictureColor(p), true).centerText().apply {
+                            contentDescription = p.word
+                        }, side, side)
+                    }
+                })
+                gap(8)
+            }
             if (cue.stars > 0) {
                 val side =
                     minOf(

@@ -74,6 +74,16 @@ class GitHubReleasesTest {
     }
 
     @Test
+    fun malformedSha256IsNotTreatedAsMissing() {
+        for (bad in listOf("sha256:", "sha256:  ", "sha256:ffff", "sha256:" + "g".repeat(64), "")) {
+            val json = """{"tag_name":"v0.11.2","assets":[
+                {"name":"HaloKids-0.11.2.apk","size":12,"state":"uploaded","digest":"$bad"}]}"""
+            val rejected = GitHubReleases { Reply(it, content = json.toByteArray()) }
+            assertThrows(UpdateProblem::class.java) { rejected.latest(repository, current) }
+        }
+    }
+
+    @Test
     fun checksEachRedirectBeforeOpeningTheNextSocket() {
         for (untrusted in listOf(
             "https://example.invalid/file.apk",

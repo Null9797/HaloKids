@@ -37,8 +37,8 @@
             android:authorities="${applicationId}.updates"
             android:exported="false" android:grantUriPermissions="true"/>
         <activity android:name=".PermissionGuideActivity" android:exported="false"/>
-        <activity android:name=".GuardianActivity" android:exported="false" android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
-        <activity android:name=".HomeActivity" android:exported="true" android:launchMode="singleTask"
+        <activity android:name=".GuardianActivity" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|screenLayout" android:exported="false" android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
+        <activity android:name=".HomeActivity" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|screenLayout" android:exported="true" android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize" android:stateNotNeeded="false">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -46,7 +46,7 @@
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
         </activity>
-        <activity android:name=".AppEntryActivity" android:exported="true" android:launchMode="singleTask"
+        <activity android:name=".AppEntryActivity" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|screenLayout" android:exported="true" android:launchMode="singleTask"
             android:taskAffinity="studio.halohome.halokids.app" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

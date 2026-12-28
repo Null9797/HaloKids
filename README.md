@@ -1,66 +1,91 @@
-<div align="center">
-  <img src="docs/logo.png" alt="HaloKids 的金色星星图标" width="120" height="120">
-  <h1>HaloKids</h1>
-  <p><strong>为孩子设计的 Android 平板桌面</strong></p>
-  <p>孩子从应用小屋选应用，家长设定使用时长、休息和答题加时。</p>
-  <p><a href="https://null9797.github.io/HaloKids/"><strong>官方网站</strong></a> · <a href="https://github.com/Null9797/HaloKids/releases/latest"><strong>下载正式版</strong></a> · <a href="#夸克网盘下载"><strong>网盘下载</strong></a> · <a href="INSTALL.md"><strong>安装与使用教程</strong></a> · <a href="https://github.com/Null9797/HaloKids/tree/v1.1.0"><strong>查看 1.1 源码</strong></a> · <a href="https://github.com/Null9797/HaloKids/issues/new/choose">反馈问题</a></p>
-</div>
+<a href="https://null9797.github.io/HaloKids/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/cover.png"><img src="docs/images/tour.webp" width="100%" alt="HaloKids 2.0 儿童平板桌面，应用小屋、休息提醒、离线听题和家长设置"></picture></a>
 
-[![HaloKids 横屏首页，左侧显示时间余额，右侧为应用小屋](docs/screenshots/home-landscape.webp)](docs/screenshots/home-landscape.webp)
+<p align="center">
+  <a href="https://github.com/Null9797/HaloKids/releases/tag/v2.0.0"><img src="https://img.shields.io/badge/HaloKids-2.0-5262ed" alt="HaloKids 2.0 正式版"></a>
+  <a href="https://github.com/Null9797/HaloKids/stargazers"><img src="https://img.shields.io/github/stars/Null9797/HaloKids?style=flat&amp;label=Stars&amp;color=c78816" alt="GitHub Stars"></a>
+  <a href="https://github.com/Null9797/HaloKids/releases"><img src="https://img.shields.io/github/downloads/Null9797/HaloKids/total?label=GitHub%20%E4%B8%8B%E8%BD%BD&amp;color=268655" alt="GitHub 发布附件累计下载量"></a>
+  <a href="INSTALL.md"><img src="https://img.shields.io/badge/Android-8.0%2B-0c81a2" alt="Android 8.0 及以上"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-276dda" alt="Apache 2.0"></a>
+</p>
+
+<p align="center"><strong>HaloKids 是一款开源的 Android 儿童平板桌面。</strong><br>家长挑好应用、约定时长。孩子看着星星读时间，到点听提醒，还可以做一道小挑战。</p>
+
+<a name="夸克网盘下载"></a>
+<a name="网盘下载"></a>
+
+<p align="center">
+  <a href="https://null9797.github.io/HaloKids/#download"><img src="docs/images/official.png" width="129" alt="官网下载"></a>
+  <a href="https://github.com/Null9797/HaloKids/releases/tag/v2.0.0"><img src="docs/images/github.png" width="129" alt="GitHub 下载"></a>
+  <a href="https://pan.quark.cn/s/e606d95eef8f"><img src="docs/images/quark.png" width="129" alt="夸克网盘"></a>
+  <a href="https://pan.baidu.com/s/184DuxLTCRKDnpF6cknFmtg?pwd=inwr"><img src="docs/images/baidu.png" width="129" alt="百度网盘"></a>
+  <a href="https://pan.xunlei.com/s/VP8IpaRoKctsIVgrBv6JNt1WA1?pwd=4kjj#"><img src="docs/images/xunlei.png" width="129" alt="迅雷网盘"></a>
+  <a href="https://drive.uc.cn/s/9fa309c2e9e64?public=1"><img src="docs/images/uc.png" width="129" alt="UC 网盘"></a>
+</p>
+
+<p align="center"><strong><a href="https://github.com/Null9797/HaloKids/releases/download/v2.0.0/HaloKids-2.0.0.apk">直接下载 APK</a>　·　<a href="https://github.com/Null9797/HaloKids/releases/download/v2.0.0/HaloKids-2.0.0-source.zip">完整源码 ZIP</a>　·　<a href="INSTALL.md">图文教程</a>　·　<a href="https://github.com/Null9797/HaloKids/releases/tag/v2.0.0">2.0 更新说明</a></strong></p>
+<p align="center"><sub>百度提取码 inwr　·　迅雷提取码 4kjj　·　网盘版本以文件名为准，最新正式版请优先选 GitHub。</sub></p>
+
+## 一台平板，两种桌面
+
+孩子从「学习」「故事」「玩一会儿」里打开应用，回到儿童首页就暂停计时。家长用自己的密码切换模式，可以搜索并使用全部可启动应用，不占孩子的时间。交还平板前点「切回儿童模式」，分组与规则立即恢复。
+
+<p align="center">
+  <a href="docs/screenshots/home-landscape.webp"><img src="docs/images/card-home-landscape.webp" width="390" alt="应用小屋，点击看原图"></a>
+  <a href="docs/screenshots/family.webp"><img src="docs/images/card-family.webp" width="390" alt="切换家长模式，点击看原图"></a>
+  <a href="docs/screenshots/apps.webp"><img src="docs/images/card-apps.webp" width="390" alt="应用与分组，点击看原图"></a>
+  <a href="docs/screenshots/time.webp"><img src="docs/images/card-time.webp" width="390" alt="使用时间，点击看原图"></a>
+  <a href="docs/screenshots/rest.webp"><img src="docs/images/card-rest.webp" width="390" alt="到点休息，点击看原图"></a>
+  <a href="docs/screenshots/quiz.webp"><img src="docs/images/card-quiz.webp" width="390" alt="低龄答题，点击看原图"></a>
+  <a href="docs/screenshots/rules.webp"><img src="docs/images/card-rules.webp" width="390" alt="答题加时，点击看原图"></a>
+  <a href="docs/screenshots/voice.webp"><img src="docs/images/card-voice.webp" width="390" alt="语音提醒，点击看原图"></a>
+</p>
+
+<p align="center"><a href="https://null9797.github.io/HaloKids/#gallery">浏览全部 14 个画面</a>　·　<a href="docs/screenshots/home-portrait.webp">竖屏桌面</a>　·　<a href="docs/screenshots/guardian.webp">家长概览</a>　·　<a href="docs/screenshots/sample.webp">试做题目</a>　·　<a href="docs/screenshots/feedback.webp">反馈与更新</a></p>
+
+画面来自 2.0 正式包的内置界面和 Android 模拟器。示例应用用于展示分组，第三方应用需另行安装。
 
 ## 下载与安装
 
-HaloKids 支持 **Android 8.0 及以上**，为平板的横屏和竖屏使用设计。打开最新 Release，在 **Assets（附件）**中选择 `HaloKids-版本号.apk`。
-
-| 你要做什么 | 从这里开始 |
+| 你的平板 | 建议操作 |
 | --- | --- |
-| 首次安装和设置 | [下载正式 APK](https://github.com/Null9797/HaloKids/releases/latest) · [夸克网盘](#夸克网盘下载) · [按教程设置](INSTALL.md) |
-| 检查已有正式版的更新 | 在「家长设置 → 反馈与更新」点「检查更新」 |
-| 从早期 Debug 测试包迁移 | [了解签名差异和本地设置](INSTALL.md#从测试版换到正式版) |
+| 第一次安装 | [下载 HaloKids-2.0.0.apk](https://github.com/Null9797/HaloKids/releases/download/v2.0.0/HaloKids-2.0.0.apk)，按系统提示安装。设置六位家长密码，选好允许的应用和时长。无需电脑或 ADB。 |
+| 已安装 1.1 正式版 | 在「家长设置 → 反馈与更新」检查更新，或下载同签名 APK 覆盖安装。 |
+| 已安装 2.0 系列测试版 | 正式版使用版本码 31。请手动覆盖一次，保留原密码和分组，不要先卸载。[签名差异说明](INSTALL.md#从测试版换到正式版) |
+| 系统列表中没有 HaloKids | 从图标进入。「桌面与恢复 → 检查桌面」可以核对按 Home 的实际去向。[排查方法](INSTALL.md#默认桌面与系统权限) |
 
-### 夸克网盘下载
+[下载校验值](https://github.com/Null9797/HaloKids/releases/download/v2.0.0/SHA256SUMS.txt) · [网盘链接与提取码](https://null9797.github.io/HaloKids/#mirrors) · [历史版本](https://github.com/Null9797/HaloKids/releases)
 
-[打开夸克网盘分享](https://pan.quark.cn/s/249a4b43041d) · [到官网一键复制分享内容](https://null9797.github.io/HaloKids/#quark-download)
+## 2.0 有哪些变化
 
-打开分享页，或复制下方整段内容后打开夸克网盘 App。下载 APK 后可按[安装与使用教程](INSTALL.md)操作。 网盘文件版本以分享页为准，下载 1.1 正式版可使用 [GitHub Releases](https://github.com/Null9797/HaloKids/releases/tag/v1.1.0)。
+- **新的儿童首页和家长设置**。横屏左右分栏，竖屏上下排列，时间卡固定。应用、键盘、答题和弹窗都有按压反馈，启动应用时显示等待状态。
+- **按需开启的答题加时**。设置题量、达标标准和每日奖励次数。家长可试做、换题、听题，不占孩子的次数。答题加时受每日总额度与可用时段约束。
+- **更清晰的权限和休息提示**。可选权限、检查默认桌面、预览休息页。符合条件时，锁屏期间到点会在解锁后尝试补显。
+- **修复操作问题**。修复快速切组漏掉最后一次点击、空组反复跳转、搜索后可能改错应用、权限引导步骤无法跳转等问题。[完整修复清单](docs/releases/v2.0.0.md)
 
-```text
-我用夸克网盘给你分享了「HaloKids...平板桌面」，点击链接或复制整段内容，打开「夸克网盘APP」即可获取。
-亝低诶低诶并词哈由和无忛
-/~5a743chUTX~:/
-链接：https://pan.quark.cn/s/249a4b43041d
-```
+### 4,000 道分龄离线题
 
-## 日常体验
+| 年龄 | 练习内容 | 数量 |
+| --- | --- | ---: |
+| 1–3 岁 | 亲子认图、看图数数、形状与颜色，支持听题和点答案朗读 | 1,000 |
+| 4–6 岁 | 认识图卡、基础运算、简单规律、生活情境 | 1,000 |
+| 7–9 岁 | 位置观察、运算、找规律、生活应用 | 1,000 |
+| 10 岁以上 | 图卡推理、运算、循环规律、生活应用 | 1,000 |
 
-- **应用小屋**按学习、故事和玩一会儿分组，只显示家长选择的应用。
-- **时间卡**显示本段和今日余额。从小屋打开应用开始计时，回到 HaloKids 首页暂停。
-- **休息与答题**可按年龄和难度设置。低龄题目支持离线朗读，达标后可在家长设定的规则内加时。
-- **家长空间**使用六位数字密码，支持可用时段、临时加时、语音提醒及一次性恢复码。默认桌面和跨应用提示取决于设备系统与授权。
+题目按固定编号在本机生成。混合模式覆盖本年龄段全部科目，同轮不重复。更新 216 条低龄答题语音，整句提示与答案读音可复用。[试做与朗读设置](INSTALL.md#答题与语音)
 
-## 平板界面预览
+## 使用边界与反馈
 
-| 家长空间 | 休息页 | 答题 |
-| :---: | :---: | :---: |
-| [![家长空间概览](docs/screenshots/guardian.webp)](docs/screenshots/guardian.webp) | [![休息页和答题入口](docs/screenshots/rest.webp)](docs/screenshots/rest.webp) | [![答题界面](docs/screenshots/quiz.webp)](docs/screenshots/quiz.webp) |
+应用分组、规则和答题进度保存在设备上。默认桌面、开机首次解锁后的入口和跨应用提醒取决于系统支持与授权。普通安装无法阻止通过最近任务、系统设置等途径离开，也无法保证第三方播放器一定暂停。
 
-[竖屏首页](docs/screenshots/home-portrait.webp) · [反馈与更新](docs/screenshots/feedback.webp)
+遇到问题可在「家长设置 → 反馈与更新」复制诊断。提交前检查内容，移除家长密码、恢复码、儿童姓名和照片等个人信息。
 
-画面来自 MuMu 平板模拟器，底部系统导航栏已移出画面。休息和答题截图来自家长设置的预览。
-
-## 安装帮助与反馈
-
-[完整使用教程](INSTALL.md) · [常见问题](INSTALL.md#常见问题) · [最新发布与更新说明](https://github.com/Null9797/HaloKids/releases/latest)
-
-遇到问题时，可在「家长设置 → 反馈与更新」复制诊断，再按 Issue 模板说明复现步骤。密码、家庭规则、应用分组和答题状态保存在平板，应用内更新读取本仓库的公开 Releases。[查看已有 Issues](https://github.com/Null9797/HaloKids/issues) · [提交反馈](https://github.com/Null9797/HaloKids/issues/new/choose)
+[常见问题](INSTALL.md#常见问题) · [提交问题或建议](https://github.com/Null9797/HaloKids/issues/new/choose) · [已有反馈](https://github.com/Null9797/HaloKids/issues) · [另一个项目 HaloTV](https://halo-tv.pages.dev/)
 
 ## 源码与构建
 
-[浏览 1.1 源码](https://github.com/Null9797/HaloKids/tree/v1.1.0) · [下载 1.1 完整源码 ZIP](https://github.com/Null9797/HaloKids/releases/download/v1.1.0/HaloKids-1.1.0-source.zip)
+[浏览 2.0 源码](https://github.com/Null9797/HaloKids/tree/v2.0.0) · [下载源码 ZIP](https://github.com/Null9797/HaloKids/releases/download/v2.0.0/HaloKids-2.0.0-source.zip) · [实现与复测说明](SUNNY-2.0.md)
 
-源码包含 Android 应用、界面与配音资源、单元测试和 Gradle 构建文件。
-
-使用 JDK 17、Android SDK Platform 36 和仓库自带的 Gradle Wrapper。
+使用 JDK 17、Android SDK Platform 36 和项目附带的 Gradle Wrapper。
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug

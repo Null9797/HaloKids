@@ -17,7 +17,6 @@ internal val paper = 0xfff2f0ff.toInt()
 internal val white = 0xffffffff.toInt()
 internal val line = 0x28666999.toInt()
 internal val sky = 0xffe6f5ff.toInt()
-internal val apricot = 0xfff5c468.toInt()
 internal val mint = 0xffe9f6f0.toInt()
 internal val deep = 0xff3c319e.toInt()
 internal val purple = 0xff4c3dbc.toInt()
@@ -50,7 +49,7 @@ internal fun Context.tapShape(color: Int, radius: Int = 16, border: Int = 0): Dr
             addState(intArrayOf(), fill)
         }
     return RippleDrawable(
-        ColorStateList.valueOf(0x285145b1),
+        ColorStateList.valueOf(0x442978db),
         base,
         shape(android.graphics.Color.WHITE, radius),
     )
@@ -165,12 +164,10 @@ internal enum class Mark {
     BACK,
     PLUS,
     SPARK,
-    PAUSE,
     SPEAKER,
     INFO,
     GRID,
     SHIELD,
-    PHOTO,
     CALENDAR,
     CUP,
     TIMER,
@@ -191,7 +188,7 @@ internal enum class Mark {
     TURN,
 }
 
-internal class Glyph(context: Context, private val mark: Mark, private val tint: Int, size: Int) :
+internal class Glyph(context: Context, mark: Mark, tint: Int, size: Int) :
     Drawable() {
     private val px = context.dp(size)
 
@@ -221,9 +218,3 @@ internal class Glyph(context: Context, private val mark: Mark, private val tint:
 
     @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
 }
-
-internal fun Context.symbol(mark: Mark, size: Int) =
-    ImageView(this).apply {
-        setImageDrawable(Glyph(context, mark, ink, size))
-        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-    }

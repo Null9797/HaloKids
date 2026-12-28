@@ -9,6 +9,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
@@ -19,6 +20,7 @@ import android.util.Log
 import studio.halohome.halokids.core.Gate
 import studio.halohome.halokids.core.MINUTE
 import studio.halohome.halokids.core.Reading
+import studio.halohome.halokids.core.UnlockHandoff
 import studio.halohome.halokids.core.VoiceLines
 
 internal const val REST_PERMISSION_REQUEST = 71
@@ -36,12 +38,22 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
         }
     private val main = Handler(Looper.getMainLooper())
     private var retryRun: Long? = null
+    private var afterUnlock: UnlockHandoff? = null
+    private var unlockExpiry = 0L
+    private var unlockSince = 0L
+    private val expireUnlock = Runnable { clearUnlock() }
+    private val checkUnlock = Runnable { deliverAfterUnlock() }
+    private val unlockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (afterUnlock == null) return
+            main.removeCallbacks(checkUnlock)
+            // Let the system complete the unlock transition and resume the actual foreground app.
+            main.postDelayed(checkUnlock, 250L)
+        }
+    }
     private var unrelatedBreak: Pair<String, Long>? = null
     private var pauseRequested: Pair<String, Long>? = null
     private var invitedRestUntil: Long? = null
-    val automaticPage: Boolean
-        get() = overlayAllowed ||
-            (prefs.getBoolean("panel", false) && prefs.getBoolean("auto_open", false))
 
     val overlayAllowed: Boolean
         get() = Settings.canDrawOverlays(context)
@@ -76,9 +88,7 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
             .getOrDefault(false)
     }
 
-    fun enableAutomaticPage() {
-        if (!prefs.getBoolean("panel", false) || !prefs.getBoolean("auto_open", false))
-            prefs.edit().putBoolean("panel", true).putBoolean("auto_open", true).apply()
+    fun defaultNotificationsIfUnset() {
         if (!prefs.contains("enabled") && canShow()) setEnabled(true)
     }
 
@@ -98,7 +108,7 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
         prefs.edit().putBoolean("enabled", value).apply()
         if (!value) {
             notifications.cancel(ID)
-            if (!automaticPage) cancel()
+            if (!overlayAllowed) cancel()
         }
     }
 
@@ -130,11 +140,13 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
         internal set
 
     fun schedule(reading: Reading) {
+        if (Household.adult) return
+        clearUnlock()
         pauseRequested = null
         retryRun = null
         val session = reading.book.run ?: return
         val visualAlert =
-            automaticPage || (enabled && runCatching { canShow() }.getOrDefault(false))
+            overlayAllowed || (enabled && runCatching { canShow() }.getOrDefault(false))
         if ((!visualAlert && !voice.enabled(VoiceEvent.REST)) || reading.segment <= 0) return
         prefs
             .edit()
@@ -166,6 +178,7 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
     }
 
     private fun discardDeadline() {
+        clearUnlock()
         retryRun = null
         if (prefs.contains("run")) {
             prefs.edit().remove("run").remove("due").remove("launch_wall").apply()
@@ -194,7 +207,10 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
 
     fun releasePlaybackAfterRotation() = playback.releaseAfterRotation()
 
-    fun guardianVisible() = panel.guardianVisible()
+    fun guardianVisible() {
+        clearUnlock()
+        panel.guardianVisible()
+    }
 
     fun guardianLeft() = panel.guardianLeft()
 
@@ -217,7 +233,77 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
         return true
     }
 
+    private fun clearUnlock() {
+        if (afterUnlock == null) return
+        afterUnlock = null
+        main.removeCallbacks(expireUnlock)
+        main.removeCallbacks(checkUnlock)
+        runCatching { context.unregisterReceiver(unlockReceiver) }
+    }
+
+    // Do not keep the foreground service or the alarm running past the original deadline.
+    // This one-shot, process-local receiver is best effort and never wakes the display.
+    private fun waitForUnlock(claim: UnlockHandoff, at: Long, since: Long) {
+        val remaining = claim.remaining(at)
+        if (remaining <= 0L) return
+        val filter = IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_USER_PRESENT) }
+        try {
+            if (Build.VERSION.SDK_INT >= 33)
+                context.registerReceiver(unlockReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            else context.registerReceiver(unlockReceiver, filter)
+        } catch (_: RuntimeException) {
+            return
+        }
+        afterUnlock = claim
+        unlockSince = since
+        unlockExpiry = SystemClock.elapsedRealtime() + remaining
+        main.postDelayed(expireUnlock, remaining)
+        // Cover an unlock just before registration, without polling the keyguard.
+        main.postDelayed(checkUnlock, 250L)
+    }
+
+    private fun deliverAfterUnlock() {
+        val claim = afterUnlock ?: return
+        if (Household.adult || pendingRun != null || !overlayAllowed ||
+            SystemClock.elapsedRealtime() >= unlockExpiry
+        ) {
+            clearUnlock()
+            return
+        }
+        if (!panel.displayUnlocked()) return
+        clearUnlock() // Consume before any side effects, including duplicate system broadcasts.
+        val fresh = runCatching { Family.get(context).data.transact() }.getOrNull() ?: return
+        if (!claim.mayShow(fresh, panel.displayUnlocked(), overlayAllowed, Household.adult)) return
+        val target = fresh.book.sessionApp?.substringBefore('/') ?: return
+        val foreground = usageAccess.latestForeground(unlockSince)
+        if (foreground != null && foreground != target) return
+        unrelatedBreak = null
+        if (showRestPanel(fresh)) {
+            pausePlayback(fresh)
+            if (!fresh.canChallenge && panel.displayUnlocked())
+                voice.speak(VoiceEvent.REST, VoiceLines.cutoff(fresh))
+        }
+    }
+
+    private fun showRestPanel(reading: Reading) =
+        runCatching {
+                panel.show(
+                    reading,
+                    onFullRestVisible = {
+                        val visible =
+                            runCatching { Family.get(context).data.transact() }.getOrNull()
+                        if (
+                            visible != null &&
+                                visible.book.restUntil == reading.book.restUntil
+                        )
+                            announceRestPage(visible, includeBalances = false)
+                    },
+                )
+            }
+            .getOrDefault(false)
+
     fun prompt(reading: Reading, retry: Boolean = false) {
+        if (Household.adult) return
         val time = prefs.getLong("due", Long.MAX_VALUE)
         if (
             !prefs.contains("run") ||
@@ -230,6 +316,15 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
             return
         val launchedAt = pendingRun ?: return
         if (!retry && retryRun == launchedAt) return
+        val wantsPanel = overlayAllowed
+        if (!retry && wantsPanel && !panel.displayUnlocked()) {
+            val claim = UnlockHandoff.claim(launchedAt, time, reading)
+            val since = prefs.getLong("launch_wall", launchedAt)
+            discardDeadline()
+            if (claim != null) waitForUnlock(claim, reading.at, since)
+            postNotice(reading)
+            return
+        }
         val app = reading.book.sessionApp
         if (app != null && !retry) {
             val target = app.substringBefore('/')
@@ -239,24 +334,7 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
                     app to reading.book.restUntil
                 else null
         }
-        val wantsPanel = automaticPage
-        val shown =
-            wantsPanel &&
-                runCatching {
-                        panel.show(
-                            reading,
-                            onFullRestVisible = {
-                                val visible =
-                                    runCatching { Family.get(context).data.transact() }.getOrNull()
-                                if (
-                                    visible != null &&
-                                        visible.book.restUntil == reading.book.restUntil
-                                )
-                                    announceRestPage(visible, includeBalances = false)
-                            },
-                        )
-                    }
-                    .getOrDefault(false)
+        val shown = wantsPanel && showRestPanel(reading)
         // At a real deadline the timer service may still be foreground, including on Android 15.
         if (shown) pausePlayback(reading)
         if (!retry && (!shown || !reading.canChallenge) && panel.displayUnlocked())
@@ -274,7 +352,11 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
             }, 750L)
         } else discardDeadline()
         // Keep the fallback notice if firmware hides an accepted overlay.
-        if (retry || !enabled || !canShow()) return
+        if (!retry) postNotice(reading)
+    }
+
+    private fun postNotice(reading: Reading) {
+        if (!enabled || !canShow()) return
         val caption =
             when (reading.gate) {
                 Gate.DAILY -> "今天的时间用完啦。"

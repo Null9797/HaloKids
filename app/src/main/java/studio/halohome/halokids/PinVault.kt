@@ -77,8 +77,29 @@ class PinVault internal constructor(
     private val alias: String
         get() = prefs.getString("key_alias", ORIGINAL_ALIAS) ?: ORIGINAL_ALIAS
 
+    // Android publishes a commit to memory before reporting disk failure. Revert only the
+    // fields replaced in this operation, never unrelated preferences or failed login attempts.
+    private fun SharedPreferences.Editor.saveOrRollback(vararg fields: String) {
+        val previous = prefs.all
+        if (commit()) return
+        val rollback = prefs.edit()
+        for (name in fields) {
+            when (val value = previous[name]) {
+                null -> rollback.remove(name)
+                is Boolean -> rollback.putBoolean(name, value)
+                is Int -> rollback.putInt(name, value)
+                is Long -> rollback.putLong(name, value)
+                is Float -> rollback.putFloat(name, value)
+                is String -> rollback.putString(name, value)
+            }
+        }
+        check(rollback.commit()) { "Guardian credential rollback failed" }
+        error("Guardian credentials were not saved")
+    }
+
+    @Synchronized
     fun finishSetup() {
-        check(prefs.edit().putBoolean("complete", true).commit())
+        prefs.edit().putBoolean("complete", true).saveOrRollback("complete")
     }
 
     private val derive by lazy { SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256") }
@@ -119,7 +140,7 @@ class PinVault internal constructor(
         require(!configured && validPin(pin))
         val salt = randomSalt()
         val tag = proof(pin, salt, alias, true)
-        check(prefs.edit().putPin(salt, tag).commit())
+        prefs.edit().putPin(salt, tag).saveOrRollback("salt", "proof")
     }
 
     private fun waitFor(prefix: String): Long =
@@ -143,9 +164,12 @@ class PinVault internal constructor(
             .putLong(prefix + "untilElapsed", now.elapsed + limit)
     }
 
-    private fun SharedPreferences.Editor.clearRetry(prefix: String) =
-        remove(prefix + "tries").remove(prefix + "boot")
-            .remove(prefix + "duration").remove(prefix + "untilElapsed")
+    private fun retryFields(prefix: String) =
+        arrayOf(prefix + "tries", prefix + "boot", prefix + "duration", prefix + "untilElapsed")
+
+    private fun SharedPreferences.Editor.clearRetry(prefix: String) = apply {
+        for (field in retryFields(prefix)) remove(field)
+    }
 
     private fun failedAttempts(prefix: String) = (prefs.getInt(prefix + "tries", 0) + 1).coerceAtMost(16)
 
@@ -169,18 +193,17 @@ class PinVault internal constructor(
         check(configured)
         val salt = randomSalt()
         val hashed = requireNotNull(RecoveryCode.proof(code, salt))
-        check(
-            prefs.edit()
-                .putString(RECOVERY_SALT, Base64.getEncoder().encodeToString(salt))
-                .putString(RECOVERY_PROOF, Base64.getEncoder().encodeToString(hashed))
-                .clearRetry(RECOVERY_TRIES)
-                .commit()
-        )
+        prefs.edit()
+            .putString(RECOVERY_SALT, Base64.getEncoder().encodeToString(salt))
+            .putString(RECOVERY_PROOF, Base64.getEncoder().encodeToString(hashed))
+            .clearRetry(RECOVERY_TRIES)
+            .saveOrRollback(RECOVERY_SALT, RECOVERY_PROOF, *retryFields(RECOVERY_TRIES))
     }
 
     @Synchronized
     internal fun removeRecoveryCode() {
-        check(prefs.edit().remove(RECOVERY_SALT).remove(RECOVERY_PROOF).clearRetry(RECOVERY_TRIES).commit())
+        prefs.edit().remove(RECOVERY_SALT).remove(RECOVERY_PROOF).clearRetry(RECOVERY_TRIES)
+            .saveOrRollback(RECOVERY_SALT, RECOVERY_PROOF, *retryFields(RECOVERY_TRIES))
     }
 
     @Synchronized
@@ -200,26 +223,14 @@ class PinVault internal constructor(
         val newAlias = ORIGINAL_ALIAS + "." + UUID.randomUUID()
         val newSalt = randomSalt()
         val newProof = proof(newPin, newSalt, newAlias, true)
-        val previous = prefs.all
-        val saved = prefs.edit().putPin(newSalt, newProof).putString("key_alias", newAlias)
+        // Keep both keys if persistence fails so either complete disk snapshot can reopen.
+        prefs.edit().putPin(newSalt, newProof).putString("key_alias", newAlias)
             .remove(RECOVERY_SALT).remove(RECOVERY_PROOF)
-            .clearRetry(RECOVERY_TRIES).clearRetry("").remove("untilWall").commit()
-        if (!saved) {
-            // A failed disk write also updates SharedPreferences in memory. Restore the previous
-            // snapshot and keep both keys, so either complete on-disk snapshot can still open.
-            val rollback = prefs.edit().clear()
-            for ((name, value) in previous) {
-                when (value) {
-                    is Boolean -> rollback.putBoolean(name, value)
-                    is Int -> rollback.putInt(name, value)
-                    is Long -> rollback.putLong(name, value)
-                    is Float -> rollback.putFloat(name, value)
-                    is String -> rollback.putString(name, value)
-                }
-            }
-            rollback.commit()
-            error("Guardian credentials were not saved")
-        }
+            .clearRetry(RECOVERY_TRIES).clearRetry("").remove("untilWall")
+            .saveOrRollback(
+                "salt", "proof", "key_alias", RECOVERY_SALT, RECOVERY_PROOF, "untilWall",
+                *retryFields(RECOVERY_TRIES), *retryFields(""),
+            )
         runCatching { keys.discard(oldAlias) }
         return PinRecovery.RESET
     }

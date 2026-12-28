@@ -68,14 +68,18 @@ internal class GitHubReleases(
                 .filter { it.optString("state") == "uploaded" }
             val asset = candidates.minByOrNull { version.assetPreference(it.optString("name")) }
                 ?: throw UpdateProblem("新版尚未上传可安装的 APK。")
-            val digest = if (asset.isNull("digest")) "" else asset.optString("digest")
-            if (digest.isNotBlank() && !digest.startsWith("sha256:", ignoreCase = true))
-                throw UpdateProblem("该安装包的发布校验值无法识别。")
+            // GitHub may omit the digest on old releases. A present value must be complete.
+            val digest = if (asset.isNull("digest")) "" else {
+                val raw = asset.optString("digest")
+                if (!Regex("sha256:[0-9a-f]{64}", RegexOption.IGNORE_CASE).matches(raw))
+                    throw UpdateProblem("该安装包的发布校验值无法识别。")
+                raw.substringAfter(':')
+            }
             PublishedUpdate.parse(repository, JSONObject()
                 .put("tag", tag)
                 .put("name", asset.optString("name"))
                 .put("size", asset.optLong("size"))
-                .put("digest", digest.substringAfter(':'))
+                .put("digest", digest)
                 .put("notes", json.optString("body")))
                 ?: throw UpdateProblem("新版附件需要包含 HaloKids-$version.apk。")
         }

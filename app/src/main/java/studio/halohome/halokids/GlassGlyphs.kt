@@ -17,12 +17,10 @@ internal val Mark.drawableId: Int
         Mark.BACK -> R.drawable.glyph_back
         Mark.PLUS -> R.drawable.glyph_plus
         Mark.SPARK -> R.drawable.glyph_spark
-        Mark.PAUSE -> R.drawable.glyph_pause
         Mark.SPEAKER -> R.drawable.glyph_speaker
         Mark.INFO -> R.drawable.glyph_info
         Mark.GRID -> R.drawable.glyph_grid
         Mark.SHIELD -> R.drawable.glyph_shield
-        Mark.PHOTO -> R.drawable.glyph_photo
         Mark.CALENDAR -> R.drawable.glyph_calendar
         Mark.CUP -> R.drawable.glyph_cup
         Mark.TIMER -> R.drawable.glyph_timer

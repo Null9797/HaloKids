@@ -176,7 +176,7 @@ object BookCodec {
                         challenge.index in 0 until challenge.settings.count &&
                             challenge.score in 0..challenge.settings.count &&
                             challenge.selected in -1..2 &&
-                            challenge.questionVersion in 1..2
+                            challenge.questionVersion in 1..PracticeBank.VERSION
                     )
                 Book(
                     rules,

@@ -393,6 +393,41 @@ class PolicyTest {
     }
 
     @Test
+    fun failedResultExpiresWithItsBreakEvenAfterRestart() {
+        val w = World()
+        w.rest()
+        val q = w.quiz()
+        w.answer(q, false)
+        val result = w.advance(q)
+        w.step(result.segment - 1)
+        w.restart()
+        assertEquals(result.book.receipt, w.get().book.receipt)
+        w.step(1)
+        w.restart()
+        val after = w.get()
+        assertNull(after.book.receipt)
+        assertEquals(Gate.READY, after.gate)
+        assertEquals(0, after.book.awards)
+        assertFalse(after.book.attempted)
+    }
+
+    @Test
+    fun unclaimedSuccessSurvivesTheOriginalRestDeadlineOnlyOnce() {
+        val w = World()
+        w.rest()
+        val q = w.quiz()
+        w.answer(q)
+        val granted = w.advance(q)
+        w.step(6 * MINUTE)
+        w.restart()
+        assertEquals(granted.book.receipt, w.get().book.receipt)
+        assertEquals(3 * MINUTE, w.get().segment)
+        w.launch()
+        assertNull(w.advance(q).book.receipt)
+        assertEquals(1, w.get().book.awards)
+    }
+
+    @Test
     fun rewardClipsToDailyRemainder() {
         val w = World()
         w.rest(daily = 2, reward = 10)

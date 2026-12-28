@@ -45,13 +45,17 @@ class RestTimerService : Service() {
             if (Build.VERSION.SDK_INT >= 34)
                 startForeground(ID, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             else startForeground(ID, note)
-        } catch (e: RuntimeException) {
-            Log.w("HaloKidsRest", "Countdown promotion declined: " + e.javaClass.simpleName)
+        } catch (e: Exception) {
+            Log.w("HaloKidsRest", "Countdown unavailable: " + e.javaClass.simpleName)
             finishTimer()
             return START_NOT_STICKY
         }
         if (!listening) {
-            val filter = IntentFilter(Intent.ACTION_SCREEN_ON)
+            // Either event can be the first delivered after Doze. RestAlerts takes over
+            // any short, still-locked handoff and the foreground timer stops on schedule.
+            val filter = IntentFilter(Intent.ACTION_SCREEN_ON).apply {
+                addAction(Intent.ACTION_USER_PRESENT)
+            }
             if (Build.VERSION.SDK_INT >= 33)
                 registerReceiver(wake, filter, Context.RECEIVER_NOT_EXPORTED)
             else registerReceiver(wake, filter)
@@ -101,7 +105,14 @@ class RestTimerService : Service() {
         val alerts = family.restAlerts
         val token = alerts.pendingRun
         if (token != null) {
-            val now = family.data.transact()
+            val now = try {
+                family.data.transact()
+            } catch (e: Exception) {
+                // Keep the alarm and persisted session intact for the next reconciliation.
+                Log.w("HaloKidsRest", "Session check failed: " + e.javaClass.simpleName)
+                finishTimer()
+                return false
+            }
             if (now.gate == Gate.RUNNING && now.book.run?.start == token && now.segment > 0) {
                 main.postDelayed(check, minOf(now.segment + 80L, 30_000L))
                 return true

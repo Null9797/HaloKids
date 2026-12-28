@@ -13,7 +13,7 @@ import android.widget.TextView
 
 internal fun shade(hex: String): Int = android.graphics.Color.parseColor("#" + hex)
 
-internal fun Context.pageSurface() = GlassLight(this)
+internal fun Context.pageSurface() = GlassLight()
 
 internal fun Context.star(sleeping: Boolean = false) =
     ImageView(this).apply {

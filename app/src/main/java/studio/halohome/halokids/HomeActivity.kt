@@ -54,14 +54,19 @@ internal class Family(context: Context) {
     val apps = Catalog(context)
     val desktop = DesktopGuard(context)
     val crypto = Executors.newSingleThreadExecutor()
-    val scanner = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    val appList = CatalogLoader(
+        Executors.newSingleThreadExecutor(),
+        java.util.concurrent.Executor { main.post(it) },
+        apps::scan,
+    )
     val usageAccess = UsageAccess(context)
     val restAlerts = RestAlerts(context, usageAccess)
     val permissions = HaloPermissions(context, desktop, restAlerts, usageAccess)
     val updates = UpdateCenter(context)
     // Shared by both child entry points and touched only on the main thread.
     var reminderEpoch = 0L
-    @Volatile var cachedApps: List<AppItem>? = null
+    var savedShelf = Group.LEARN
 
     companion object {
         private var instance: Family? = null
@@ -102,6 +107,36 @@ open class HomeActivity : Activity() {
     internal val restAlerts
         get() = family.restAlerts
 
+    private var sky:SkyDesk?=null
+    private var adultAccessGranted=false
+    internal val modePin get()=guardian && vault.onboarded && intent.getBooleanExtra("switch_parent",false)
+    internal fun skyActive()=active && !isFinishing && !isDestroyed && ::reading.isInitialized
+    internal fun skyReturningSystem(){returnToRestSettings=true}
+    internal fun skyCancelledSystem(){returnToRestSettings=false}
+    internal fun skyRefresh(){sync(true)}
+    private val modeListener:()->Unit={
+        voice.stop()
+        cancelRewardReturn()
+        grantUntil=0
+        sensitiveGeneration++
+        painted=null
+        if(!Household.adult) {
+            sky?.hide()
+            if(guardian)finish()
+            else if(active)guarded{sync(true)}
+        }
+    }
+    private fun skyFallback(){
+        sky?.dispose()
+        sky=null
+        if(Household.adult)Household.end(this)
+        if(guardian){grantUntil=0;screen=Screen.PIN}
+        painted=null
+        if(screen==Screen.ERROR) fatal() else if(active)guarded{sync(true)}
+    }
+    private fun onSystemBack(){
+        if(sky!=null && screen!=Screen.ERROR)sky?.back() else back()
+    }
     private var active = false
     private var leavingForApp = false
     private var openingGuardian = false
@@ -155,6 +190,7 @@ open class HomeActivity : Activity() {
     }
 
     private fun greet() {
+        if (Household.adult) return
         val now = SystemClock.elapsedRealtime()
         if (screen in setOf(Screen.HOME, Screen.REST) && now - lastGreeting > 1200) {
             lastGreeting = now
@@ -231,8 +267,8 @@ open class HomeActivity : Activity() {
                             !guardian && waitingForVisibleReturn && hasWindowFocus() ->
                                 completeVisibleReturn()
                             screen == Screen.PIN -> dynamic?.invoke(reading)
-                            screen == Screen.SYSTEM &&
-                                hasGrant() &&
+                            (screen == Screen.SYSTEM || screen==Screen.INTRO && sky!=null) &&
+                                (hasGrant() || screen==Screen.INTRO) &&
                                 (lastOverlayStatus != restAlerts.permissionStatus ||
                                     lastDesktopConnected != desktop.serviceConnected) -> sync(true)
                             screen in adminScreens && hasGrant() -> Unit
@@ -250,20 +286,38 @@ open class HomeActivity : Activity() {
     }
     private var packageReceiverRegistered = false
     private var warnedAboutDesktop = false
+    private var warnedAboutHomeChoice = false
     private val checkDesktop = Runnable {
         if (active && ::family.isInitialized && screen != Screen.ERROR) {
-            val warning = desktop.wanted && !desktop.ready
+            val warning = !Household.adult && desktop.wanted && !desktop.ready
             if (warning && !warnedAboutDesktop)
                 tell("自动返回未连接，请家长到「桌面与恢复」检查。")
             warnedAboutDesktop = warning
+            if (sky != null && !guardian && !Household.adult && screen == Screen.HOME && !warning) {
+                val held = haloHomeRoleHeld()
+                val resolved = resolvesToHaloHome()
+                val choice = HomeChoice.resolve(held, resolved)
+                if (!warnedAboutHomeChoice) {
+                    when (choice) {
+                        HomeChoice.INCONSISTENT ->
+                            tell("Home 键仍指向其他入口，请家长在「桌面与恢复」重新选择。")
+                        HomeChoice.UNVERIFIED ->
+                            tell("请家长按 Home 键，确认能否返回 HaloKids。")
+                        HomeChoice.NOT_SET ->
+                            tell("当前未设为默认桌面，仍可从 HaloKids 图标进入。")
+                        else -> Unit
+                    }
+                }
+                warnedAboutHomeChoice = choice != HomeChoice.ACTIVE
+            }
         }
     }
     private val pkgChanges =
         object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (::family.isInitialized) {
-                    family.cachedApps = null
-                    if (active) scan(force = true)
+                    family.appList.invalidate()
+                    if (active) scan()
                 }
             }
         }
@@ -316,15 +370,17 @@ open class HomeActivity : Activity() {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
             ) {
-                back()
+                onSystemBack()
             }
         guarded {
             family = Family.get(this)
+            Household.listen(this,modeListener)
+            if(!guardian)group=family.savedShelf
+            sky=runCatching{SkyDesk(this,frame,::skyFallback)}.getOrNull()
+            if (sky==null && Household.adult) Household.end(this)
             openUpdatesAfterPin = guardian &&
                 (state?.getBoolean(EXTRA_UPDATES) ?: intent.getBooleanExtra(EXTRA_UPDATES, false))
             updates.addListener(updateChanged)
-            val app = applicationContext
-            family.scanner.execute { runCatching { warmGlassImages(app) } }
         }
         val filter =
             IntentFilter().apply {
@@ -338,6 +394,12 @@ open class HomeActivity : Activity() {
         packageReceiverRegistered = true
     }
 
+    override fun onConfigurationChanged(newConfig:android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        frame.requestApplyInsets()
+        if(active && ::family.isInitialized)frame.post{if(active)guarded{sync(true)}}
+    }
+
     override fun onRetainNonConfigurationInstance(): Any = true
 
     private var defaultHomeOnResume: Boolean? = null
@@ -349,10 +411,12 @@ open class HomeActivity : Activity() {
         openingGuardian = false
         active = true
         if (::family.isInitialized && screen != Screen.ERROR) {
+            if (Household.adult && !unlockedDisplay()) Household.end(this)
             if (!redirectLegacyIcon()) {
+                sky?.onResume()
                 permissions.applyRecommendation()
                 if (
-                    !guardian &&
+                    sky == null && !guardian &&
                         !vault.configured &&
                         (!permissions.firstGuideFinished || permissions.finishingHomeChange) &&
                         !askedFirstPermissions
@@ -363,8 +427,17 @@ open class HomeActivity : Activity() {
                 scan()
                 if (guardian) {
                     family.crypto.execute { runCatching { vault.warm() } }
+                    if(sky!=null && Household.adult && !adultAccessGranted && unlockedDisplay()){
+                        adultAccessGranted=true
+                        grantUntil=SystemClock.elapsedRealtime()+180_000L
+                        screen=Screen.PARENT
+                    }
                     guarded { sync(true) }
                 } else {
+                    if(sky!=null) {
+                        group=family.savedShelf
+                        painted=null
+                    }
                     waitingForVisibleReturn = true
                     if (hasWindowFocus()) completeVisibleReturn()
                     else guarded { sync(painted == null) }
@@ -403,7 +476,7 @@ open class HomeActivity : Activity() {
     }
 
     private fun armDesktopReturn() {
-        if (screen in childScreens) desktop.enterChildHome()
+        if (!Household.adult && screen in childScreens) desktop.enterChildHome()
     }
 
     private fun completeVisibleReturn() {
@@ -421,7 +494,7 @@ open class HomeActivity : Activity() {
             guarded {
                 val fresh = family.data.transact(Policy::pause)
                 // Keep playback paused during the handoff from the foreground timer or the overlay.
-                restAlerts.pausePlayback(fresh)
+                if (!Household.adult) restAlerts.pausePlayback(fresh)
                 restAlerts.cancel()
                 sync(painted == null, fresh)
                 if (screen == Screen.HOME) refreshShelf?.invoke()
@@ -434,7 +507,7 @@ open class HomeActivity : Activity() {
     }
 
     private fun canShowUpdateNotice() =
-        active && !guardian && !openingGuardian && !leavingForApp && screen == Screen.HOME &&
+        active && !guardian && !Household.adult && !openingGuardian && !leavingForApp && screen == Screen.HOME &&
             vault.onboarded && hasWindowFocus() && unlockedDisplay()
 
     private fun checkForUpdatesOnHome() {
@@ -447,6 +520,7 @@ open class HomeActivity : Activity() {
     private fun showUpdateNotice() {
         if (!canShowUpdateNotice() || dialog?.isShowing == true) return
         val next = updates.unseenOffer() ?: return
+        sky?.let { it.notice(next);updates.acknowledge(next);return }
         glassDialog(
             "发现新版 HaloKids",
             label("v" + next.version + " 已发布，请家长验证密码后查看和下载。", 16, muted),
@@ -469,6 +543,7 @@ open class HomeActivity : Activity() {
 
     override fun onPause() {
         active = false
+        if (guardian || Household.adult) sky?.hide()
         handler.removeCallbacks(checkDesktop)
         if (rewardReturnId != null) {
             cancelRewardReturn()
@@ -503,6 +578,9 @@ open class HomeActivity : Activity() {
     }
 
     override fun onDestroy() {
+        Household.unlisten(modeListener)
+        sky?.dispose()
+        sky=null
         cancelRewardReturn()
         handler.removeCallbacks(checkLaunch)
         handler.removeCallbacks(restReminder)
@@ -545,7 +623,7 @@ open class HomeActivity : Activity() {
     // Android 13+ uses the platform OnBackInvokedDispatcher registered in onCreate.
     @android.annotation.SuppressLint("GestureBackNavigation")
     @Deprecated("Used on Android 8–12")
-    override fun onBackPressed() = back()
+    override fun onBackPressed() = onSystemBack()
 
     internal fun back() {
         when (screen) {
@@ -589,6 +667,7 @@ open class HomeActivity : Activity() {
         if (::family.isInitialized) desktop.leaveChildHome()
         dynamic = null
         dialog?.dismiss()
+        sky?.let { it.fatal();return }
         frame.removeAllViews()
         val box =
             col().apply {
@@ -604,20 +683,10 @@ open class HomeActivity : Activity() {
         frame.addView(ScrollView(this).apply { addView(box) })
     }
 
-    private fun scan(force: Boolean = false) {
-        if (!force) {
-            family.cachedApps?.let {
-                updateApps(Result.success(it))
-                return
-            }
-        }
+    private fun scan() {
         val token = ++scanGeneration
-        family.scanner.execute {
-            val result = runCatching { catalog.scan() }
-            result.onSuccess { family.cachedApps = it }
-            runOnUiThread {
-                if (active && !isDestroyed && token == scanGeneration) updateApps(result)
-            }
+        family.appList.load { result ->
+            if (active && !isDestroyed && token == scanGeneration) updateApps(result)
         }
     }
 
@@ -628,23 +697,25 @@ open class HomeActivity : Activity() {
         scanning = false
         scanFailed = result.isFailure
         if (!changed) return
-        if (screen == Screen.HOME) guarded { refreshShelf?.invoke() }
+        if (screen == Screen.HOME) guarded { if(sky!=null && ::reading.isInitialized)sky?.show(reading) else refreshShelf?.invoke() }
         else if (screen == Screen.APPS || screen == Screen.PARENT) guarded { sync(true) }
     }
 
     internal fun retryScan() {
         scanning = true
         scanFailed = false
-        scan(force = true)
+        family.appList.invalidate()
+        scan()
         guarded { sync(true) }
     }
 
-    internal fun openGuardian(quickTime: Boolean = false, update: Boolean = false) {
+    internal fun openGuardian(quickTime: Boolean = false, update: Boolean = false, mode:Boolean=false) {
         if (guardian || openingGuardian) return
         openingGuardian = true
         try {
             startActivity(
                 Intent(this, GuardianActivity::class.java)
+                    .putExtra("switch_parent",mode)
                     .putExtra(EXTRA_QUICK_TIME, quickTime)
                     .putExtra(EXTRA_UPDATES, update)
             )
@@ -755,7 +826,7 @@ open class HomeActivity : Activity() {
         }
     }
 
-    private fun hasGrant() = active && SystemClock.elapsedRealtime() < grantUntil
+    internal fun hasGrant() = active && SystemClock.elapsedRealtime() < grantUntil
 
     internal fun parent(block: () -> Unit) {
         if (!hasGrant()) {
@@ -798,7 +869,7 @@ open class HomeActivity : Activity() {
 
     internal fun grantTime(shown: Reading, kind: TimeCredit, minutes: Int) = parent {
         val quick = screen == Screen.ADD_TODAY && quickTimePin
-        if (!quick && screen != Screen.PARENT) return@parent
+        if (!quick && screen != Screen.PARENT && screen != Screen.ADD_TODAY) return@parent
         var changed = false
         var overflow = false
         val current =
@@ -818,7 +889,7 @@ open class HomeActivity : Activity() {
             }
         if (changed) {
             tell(kind.title + "已增加 " + minutes + " 分钟。")
-            if (quick) navigate(Screen.HOME) else sync(true, current)
+            if (quick || screen == Screen.ADD_TODAY) navigate(Screen.HOME) else sync(true, current)
         } else {
             tell(if (overflow) "分钟数超出可存储范围，请重新输入。" else "休息状态或日期已变化，请重新选择。")
             sync(true, current)
@@ -837,6 +908,7 @@ open class HomeActivity : Activity() {
                     previous.book.attempted != reading.book.attempted ||
                     previous.book.awards != reading.book.awards)
         if (screen in adminScreens && !hasGrant()) {
+            sky?.timeout()
             dialog?.dismiss()
             sensitiveGeneration++
             screen = Screen.PIN
@@ -845,6 +917,7 @@ open class HomeActivity : Activity() {
             screen =
                 when {
                     !vault.configured || !vault.onboarded -> Screen.INTRO
+                    !guardian && Household.adult -> Screen.HOME
                     reading.gate == Gate.CLOSED || reading.gate == Gate.DAILY -> Screen.REST
                     reading.book.receipt != null -> Screen.RESULT
                     reading.book.challenge != null -> Screen.QUIZ
@@ -873,16 +946,31 @@ open class HomeActivity : Activity() {
         lastDay = reading.day
     }
 
+    private var lastRecentsAllowed: Boolean? = null
+
     @Suppress("DEPRECATION") // adjustResize is still needed on Android 8–10.
     private fun paint() {
-        if (screen == Screen.PIN) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            window.setSoftInputMode(
-                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN or
-                    WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-            )
-        } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        val secure = screen == Screen.PIN || screen == Screen.PARENT || screen == Screen.SYSTEM || Household.adult
+        val flag = WindowManager.LayoutParams.FLAG_SECURE
+        if (secure != (window.attributes.flags and flag != 0)) {
+            if (secure) window.addFlags(flag) else window.clearFlags(flag)
+        }
+        if (secure) {
+            val mode = WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN or
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            if (window.attributes.softInputMode != mode) window.setSoftInputMode(mode)
+        }
+        sky?.let { surface ->
+            painted=screen
+            dynamic={ r->surface.tick(r) }
+            val allowRecents = !guardian && !Household.adult
+            if (Build.VERSION.SDK_INT >= 33 && lastRecentsAllowed != allowRecents) {
+                setRecentsScreenshotEnabled(allowRecents)
+                lastRecentsAllowed = allowRecents
+            }
+            (frame.background as? GlassLight)?.mood = if (guardian) GlassMood.PARENT else GlassMood.CHILD
+            surface.show(reading)
+            return
         }
         val dpWidth =
             if (frame.width > 0)
@@ -1164,6 +1252,7 @@ open class HomeActivity : Activity() {
                             returnToRestSettings -> Screen.SYSTEM
                             else -> Screen.PARENT
                         }
+                    sky?.unlocked()
                     openUpdatesAfterPin = false
                     returnToRestSettings = false
                     navigate(destination)
@@ -1219,7 +1308,7 @@ open class HomeActivity : Activity() {
     internal fun launch(item: AppItem) = guarded {
         if (leavingForApp) return@guarded
         if (!launchSession(item.key)) {
-            tell("无法打开这个应用，请家长检查应用和当前使用额度。")
+            if(sky!=null)sky?.launchFailed() else tell("无法打开这个应用，请家长检查应用和当前使用额度。")
             retryScan()
         }
     }

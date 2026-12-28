@@ -11,8 +11,8 @@ android {
         applicationId 'studio.halohome.halokids'
         minSdk 26
         targetSdk 36
-        versionCode 26
-        versionName '1.1.0'
+        versionCode 31
+        versionName '2.0.0'
         buildConfigField 'String', 'UPDATE_REPOSITORY', groovy.json.JsonOutput.toJson(updateRepository)
     }
     buildTypes {
@@ -26,7 +26,7 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    androidResources { noCompress += ['m4a', 'ttf'] }
+    androidResources { noCompress += ['m4a'] }
     lint { abortOnError true }
 }
 kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }

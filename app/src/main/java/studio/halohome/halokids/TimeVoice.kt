@@ -26,6 +26,7 @@ internal class TimeVoice(context: Context) {
     private var player: MediaPlayer? = null
     private var nowPlaying: VoiceEvent? = null
     private var closed = false
+    private var previewListener: ((Boolean) -> Unit)? = null
 
     fun enabled(event: VoiceEvent): Boolean {
         val legacy = event == VoiceEvent.QUIZ || prefs.getBoolean("enabled", true)
@@ -40,11 +41,22 @@ internal class TimeVoice(context: Context) {
         if (!enabled && event == nowPlaying) stop()
     }
 
-    fun speak(event: VoiceEvent, clips: List<String>) = queue(event, clips)
+    fun speak(event: VoiceEvent, clips: List<String>) {
+        if (!Household.adult) queue(event, clips)
+    }
 
-    fun preview() = queue(null, listOf("preview"))
+    // Only reached by a deliberate tap in the parent's question preview.
+    fun previewQuestion(clip: String) {
+        if (enabled(VoiceEvent.QUIZ)) queue(null, listOf(clip))
+    }
 
-    private fun allowed(event: VoiceEvent?) = !closed && (event == null || enabled(event))
+    fun preview(onPlayback: ((Boolean) -> Unit)? = null) {
+        queue(null, listOf("preview"))
+        // MediaPlayer delivers prepare and completion on this same looper.
+        if (player == null) onPlayback?.invoke(false) else previewListener = onPlayback
+    }
+
+    private fun allowed(event: VoiceEvent?) = !closed && (event == null || !Household.adult && enabled(event))
 
     private fun queue(event: VoiceEvent?, clips: List<String>) {
         if (!allowed(event) || clips.isEmpty()) return
@@ -66,7 +78,10 @@ internal class TimeVoice(context: Context) {
             }
             next.setOnPreparedListener {
                 if (player === it) {
-                    if (allowed(event)) it.start() else stop()
+                    if (allowed(event)) {
+                        it.start()
+                        previewListener?.invoke(true)
+                    } else stop()
                 }
             }
             next.setOnCompletionListener {
@@ -97,6 +112,9 @@ internal class TimeVoice(context: Context) {
         player = null
         nowPlaying = null
         previous?.release()
+        val listener = previewListener
+        previewListener = null
+        listener?.invoke(false)
     }
 
     fun close() {

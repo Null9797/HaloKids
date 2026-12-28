@@ -88,7 +88,13 @@ internal class RestPanel(private val app: Context, private val stopVoice: () -> 
             val tick = object : Runnable {
                 override fun run() {
                     if (attached?.second !== panel) return
-                    panel.tick()
+                    try {
+                        panel.tick()
+                    } catch (e: Exception) {
+                        Log.w("HaloKidsRest", "Rest refresh failed: " + e.javaClass.simpleName)
+                        close()
+                        return
+                    }
                     if (attached?.second === panel) handler.postDelayed(this, 1000)
                 }
             }

@@ -80,6 +80,24 @@ internal class FullRestView(
     private val elapsed = SystemClock.elapsedRealtime()
     private var current = initial
     private var rest: RestContent? = null
+    private var sky:SkyWeb?=null
+    private fun skyState(){
+        val web=sky?:return
+        val d=org.json.JSONObject().put("page",current.skyStage()).put("preview",preview)
+        d.skyTime(current)
+        if(current.skyStage() in listOf("quiz","result","resultRetry"))d.skyChallenge(current,voice,returnReceipt!=null)
+        web.state(d)
+    }
+    private fun action(data:org.json.JSONObject){
+        if(!isAttachedToWindow || !isShown || !Household.unlocked(context))return
+        when(data.optString("op")){
+            "parent"->if(!preview)openGuardian()
+            "exitPreview"->if(preview){onPreviewSeen();close()}
+            else-> if(preview || !Household.adult) handleChallenge(data,current,voice,{
+                if(!preview)Family.get(context).restAlerts.stopVoice()
+            },::applyEdit)
+        }
+    }
     private var returnReceipt: Long? = null
     private val returnToApp = Runnable {
         val id = returnReceipt ?: return@Runnable
@@ -99,15 +117,15 @@ internal class FullRestView(
         else render()
     }
     val showingRestPage: Boolean
-        get() = rest?.view?.let { it.isShown && it.windowVisibility == View.VISIBLE } == true
+        get() = sky?.let { it.isShown && current.skyStage()=="rest" } ?: (rest?.view?.let { it.isShown && it.windowVisibility == View.VISIBLE } == true)
 
     init {
         orientation = VERTICAL
         background = context.pageSurface().apply { mood = GlassMood.REST }
         isClickable = true
-        val side = context.dp(25)
-        val top = context.dp(9)
-        val bottom = context.dp(10)
+        val side = 0
+        val top = 0
+        val bottom = 0
         setPadding(side, top, side, bottom)
         setOnApplyWindowInsetsListener { view, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
@@ -138,6 +156,19 @@ internal class FullRestView(
             }
         )
         put(body, FILL, 0, 1f)
+        sky=runCatching{
+            SkyWeb(context,::action){
+                sky?.dispose()
+                sky=null
+                getChildAt(0).visibility=VISIBLE
+                render()
+            }
+        }.getOrNull()
+        sky?.let{
+            getChildAt(0).visibility=GONE
+            body.addView(it,FrameLayout.LayoutParams(FILL,FILL))
+            skyState()
+        }
         body.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
             if (r - l != or - ol || b - t != ob - ot)
                 body.post { if (body.isAttachedToWindow) render() }
@@ -167,7 +198,10 @@ internal class FullRestView(
                 before.book.receipt != current.book.receipt
         )
             render()
-        else rest?.update?.invoke(current)
+        else if (current.skyStage() == "rest" || current.skyStage() == "restOff") {
+            if (sky != null) sky?.event("tick", ((current.segment + 999) / 1000).toString())
+            else rest?.update?.invoke(current)
+        }
     }
 
     private fun applyEdit(edit: (Reading) -> Book) {
@@ -195,6 +229,7 @@ internal class FullRestView(
 
     private fun render() {
         if (body.width <= 0 || body.height <= 0) return
+        if(sky!=null){skyState();return}
         body.removeAllViews()
         rest = null
         val density = resources.displayMetrics.density
@@ -246,6 +281,8 @@ internal class FullRestView(
 
     override fun onDetachedFromWindow() {
         removeCallbacks(returnToApp)
+        sky?.dispose()
+        sky=null
         voice.close()
         super.onDetachedFromWindow()
     }

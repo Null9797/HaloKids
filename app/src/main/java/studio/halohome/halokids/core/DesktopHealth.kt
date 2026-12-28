@@ -1,5 +1,20 @@
 package studio.halohome.halokids.core
 
+internal enum class HomeChoice(val key: String) {
+    ACTIVE("pass"), INCONSISTENT("mismatch"), UNVERIFIED("selected"), NOT_SET("unset");
+
+    companion object {
+        /** A held role alone is insufficient. Some devices restore a different HOME on reboot. */
+        fun resolve(role: Boolean?, resolved: Boolean?): HomeChoice =
+            when {
+                role == true && resolved == false -> INCONSISTENT
+                role == true && resolved == null -> UNVERIFIED
+                role != false && resolved == true -> ACTIVE
+                else -> NOT_SET
+            }
+    }
+}
+
 internal object DesktopHealth {
     const val HEARTBEAT_INTERVAL_MS = 8_000L
     private const val HEARTBEAT_LIFETIME_MS = 25_000L

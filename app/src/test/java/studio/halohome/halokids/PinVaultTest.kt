@@ -130,6 +130,48 @@ class PinVaultTest {
     }
 
     @Test
+    fun failedSetupDoesNotPublishACredentialOrFinishOnboarding() {
+        val pin = "123456".toCharArray()
+        store.failNextCommit = true
+        assertThrows(IllegalStateException::class.java) { vault.create(pin) }
+        assertFalse(vault.configured)
+        assertFalse(store.prefs.contains("salt"))
+        vault.create(pin)
+        store.failNextCommit = true
+        assertThrows(IllegalStateException::class.java) { vault.finishSetup() }
+        assertFalse(vault.onboarded)
+        assertTrue(vault.verify(pin))
+        vault.finishSetup()
+        assertTrue(vault.onboarded)
+    }
+
+    @Test
+    fun failedRecoveryCodeChangesKeepPreviousCodeAndBothRetryWindows() {
+        val v = PinVault(store.prefs, Clock { time }, MutableKeys())
+        v.create("123456".toCharArray())
+        val original = RecoveryCode.create()
+        store.failNextCommit = true
+        assertThrows(IllegalStateException::class.java) { v.saveRecoveryCode(original) }
+        assertFalse(v.recoveryConfigured)
+        v.saveRecoveryCode(original)
+        repeat(5) {
+            v.verify("555555".toCharArray())
+            v.recover("invalid", "654321".toCharArray())
+        }
+        val previous = store.prefs.all
+        store.failNextCommit = true
+        assertThrows(IllegalStateException::class.java) { v.saveRecoveryCode(RecoveryCode.create()) }
+        assertEquals(previous, store.prefs.all)
+        store.failNextCommit = true
+        assertThrows(IllegalStateException::class.java) { v.removeRecoveryCode() }
+        assertEquals(previous, store.prefs.all)
+        assertEquals(30_000L, v.waitMs())
+        assertEquals(30_000L, v.recoveryWaitMs())
+        time = time.copy(elapsed = time.elapsed + 30_000)
+        assertEquals(PinRecovery.RESET, v.recover(original, "654321".toCharArray()))
+    }
+
+    @Test
     fun failedRecoveryWriteRestoresTheExistingCredentialsAndCanBeRetried() {
         val slots = MutableKeys()
         val recovery = PinVault(store.prefs, Clock { time }, slots)

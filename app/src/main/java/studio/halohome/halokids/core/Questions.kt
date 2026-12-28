@@ -15,7 +15,12 @@ data class Question(
 
 object Questions {
     fun at(q: Challenge): Question =
-        if (q.questionVersion == 1) legacy(q) else ExtendedQuestions.at(q)
+        when (q.questionVersion) {
+            1 -> legacy(q)
+            2 -> ExtendedQuestions.at(q)
+            PracticeBank.VERSION -> PracticeBank.at(q)
+            else -> error("Unknown question bank")
+        }
 
     private fun legacy(q: Challenge): Question {
         val rng = Random(q.seed xor (q.index + 1L) * -7046029254386353131L)

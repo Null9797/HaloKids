@@ -91,6 +91,7 @@ internal fun HomeActivity.glassDialog(
     return popup
 }
 
+@android.annotation.SuppressLint("ViewConstructor") // Built by glassDialog with a measured height cap.
 private class GlassScroll(context: Context, private val limit: Int) : ScrollView(context) {
     init {
         isVerticalScrollBarEnabled = false
@@ -152,7 +153,7 @@ internal fun Context.numberPresets(values: List<Int>, unit: String, input: EditT
         for ((index, value) in values.withIndex()) {
             if (index > 0) gap(6)
             put(smallButton(value.toString() + " " + unit, lilac) {
-                input.setText(value.toString())
+                input.setText(context.getString(R.string.ascii_field_value, value.toString()))
                 input.setSelection(input.length())
             }, 0, WRAP, 1f)
         }

@@ -5,6 +5,23 @@ import org.junit.Test
 
 class DesktopHealthTest {
     @Test
+    fun homeRoleWithoutResolvedHomeIsNotAnEffectiveGrant() {
+        assertEquals(HomeChoice.INCONSISTENT, HomeChoice.resolve(true, false))
+        assertEquals(HomeChoice.UNVERIFIED, HomeChoice.resolve(true, null))
+        assertEquals(HomeChoice.ACTIVE, HomeChoice.resolve(true, true))
+        assertEquals(HomeChoice.NOT_SET, HomeChoice.resolve(false, true))
+        assertEquals(HomeChoice.NOT_SET, HomeChoice.resolve(false, false))
+        assertEquals(HomeChoice.NOT_SET, HomeChoice.resolve(false, null))
+    }
+
+    @Test
+    fun unavailableHomeRoleFallsBackToTheSystemResolver() {
+        assertEquals(HomeChoice.ACTIVE, HomeChoice.resolve(null, true))
+        assertEquals(HomeChoice.NOT_SET, HomeChoice.resolve(null, false))
+        assertEquals(HomeChoice.NOT_SET, HomeChoice.resolve(null, null))
+    }
+
+    @Test
     fun unknownBootCanRestorePersistedArmingButMustHaveExplicitRecord() {
         assertFalse(DesktopHealth.armed(true, -1, null))
         assertTrue(DesktopHealth.armed(true, -1, -1))

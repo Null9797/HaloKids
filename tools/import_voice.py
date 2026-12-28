@@ -39,6 +39,9 @@ def expected_keys(root=ROOT):
     keys.update(f'pick-number-{n}' for n in range(1, 6))
     keys.update(f'hour-{n}' for n in range(1, 13))
     keys.update(f'minutes-{n}' for n in range(1, 60))
+    keys.update(f'{kind}-{key}' for key in pictures for kind in ('clue', 'count'))
+    keys.update(f'number-{i}' for i in range(1, 6))
+    keys.update(('same', 'different', 'double', 'next', 'middle', 'left', 'right'))
     return keys
 
 

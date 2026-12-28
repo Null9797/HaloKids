@@ -37,6 +37,7 @@ internal data class GuardianSizing(
 }
 
 /** Measure both labels using their real font and the actual column width. */
+@android.annotation.SuppressLint("ViewConstructor") // Holds two prebuilt labels. Never inflated from XML.
 internal class SettingLabels(
     private val title: TextView,
     private val value: TextView,

@@ -30,7 +30,7 @@ internal class DesktopGuard(context: Context) {
         get() = preferences.getBoolean(ENABLED, false)
 
     val armed: Boolean
-        get() = DesktopHealth.armed(
+        get() = !Household.adult && DesktopHealth.armed(
             wanted, boot, preferences.getInt(ARMED_BOOT, Int.MIN_VALUE).takeUnless { it == Int.MIN_VALUE },
         )
 

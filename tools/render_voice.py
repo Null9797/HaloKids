@@ -45,13 +45,31 @@ def voice_lines(project):
         "quiz-correct": "答对啦，真棒！",
         "quiz-try": "没关系，我们一起看看正确答案吧。",
     }
-    for key, (word, family) in picture_words(project).items():
-        lines[f"find-{key}"] = f"哪个是{word}？" if family == "colors" else f"找一找{word}。"
-        lines[f"pick-{key}"] = "这是绿色。" if key == "green" else word + "。"
     for prefix, unit, count in (("minutes", "分钟", 59), ("hour", "小时", 12),
                                 ("pick-number", "颗星星", 5)):
         for number in range(1, count + 1):
             lines[f"{prefix}-{number}"] = quantity(number, unit) + "。"
+    script = project / 'app/src/main/java/studio/halohome/halokids/core/Clues.kt'
+    import re
+    clues = dict(re.findall(r'Picture\.([A-Z]+) to "([^"]+)"', script.read_text(encoding='utf-8')))
+    for key, (word, family) in picture_words(project).items():
+        lines[f"clue-{key}"] = clues[key.upper()]
+        lines[f"count-{key}"] = "看看这里，有几本书？" if key == "book" else f"数一数，{word}有多少？"
+        lines[f"find-{key}"] = f"请找出{word}。"
+        lines[f"pick-{key}"] = f"这是{word}。"
+    for i in range(1, 6):
+        lines[f"number-{i}"] = f"数字{chinese_number(i)}。"
+    lines.update({
+        "same": "找一找，哪一个和上面的图案一样？",
+        "different": "看一看，哪一个跟另外两个不一样？",
+        "double": "找一找，哪个图案有两个？",
+        "next": "看规律，接下来是哪一个？",
+        "middle": "看一看，哪一个在中间？",
+        "left": "找一找，哪一个在最左边？",
+        "right": "找一找，哪一个在最右边？",
+        "quiz-correct": "答对啦，真厉害！",
+        "quiz-try": "没关系，一起找找正确答案吧。",
+    })
     required = expected_keys(project)
     if lines.keys() != required:
         raise ValueError(f"Voice key difference: {sorted(lines.keys() ^ required)}")

@@ -1,0 +1,157 @@
+/* Android supplies real status and navigation insets outside this viewport. */
+html,body{overflow:hidden;height:100%;overscroll-behavior:none;background:#dcefff;user-select:none;-webkit-user-select:none}
+input,code{-webkit-user-select:text;user-select:text}
+button{touch-action:manipulation}
+.device{border-radius:0;box-shadow:none;outline:0;--scale:1;--zoom:1}
+.device .app>.status{height:0;min-height:0;margin-bottom:calc(12px - var(--gap));padding:0}
+.device .app-glyph.real{box-shadow:none;background:transparent;overflow:hidden;border-radius:24%;border:none}
+.device .app-glyph.real:before,.device .app-glyph.real:after{display:none}
+.app-glyph.real img{display:block;width:100%;height:100%;object-fit:contain}
+.device .app-row .app-name,.device .app-tile strong{unicode-bidi:isolate;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.device .selected-app h3{max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.device .selected-app>div{min-width:0}
+.device .question-title h2{font-size:clamp(21px,calc(var(--f34)*.95),42px);max-width:85%;overflow-wrap:anywhere}
+.device .question-title h2.long{font-size:var(--f22)}
+.device .question-title .orbit{flex:none}
+.device .answer-feedback .note{font-size:var(--f15)}
+.device .answer .picture-symbol{display:grid;place-items:center;font-family:sans-serif;font-size:min(11cqh,9cqw,98px);line-height:1.35}
+.device .answer .picture-drawing.shape{max-height:min(15cqh,115px);width:min(15cqh,115px)}
+.device .clock-text h2.long{font-size:min(16cqw,11.1cqh,48px)}
+.device .time-line .daily-value.wide{font-size:var(--f19)}
+.device .time-line .daily-value.wide small{font-size:var(--f12)}
+.device .code-sample{white-space:pre-wrap;overflow-wrap:anywhere}
+.device .scroll{overscroll-behavior:contain;overflow-anchor:none}
+.device .modal-content{overflow:auto;min-height:0}
+.device .modal-scrim{grid-template-rows:minmax(0,1fr)}
+.device .modal-content p{white-space:pre-line;overflow-wrap:anywhere}
+.device .empty-state{text-align:center}
+.device .empty-state h2{font-size:var(--f24)}
+.device .row-main{min-width:0}
+.device .pin-key-area .key{font-family:sans-serif}
+.device .app-tile:focus:not(:focus-visible){outline:0}
+.device .qr-card img,.device .full-qr,.device .contact-grid img{pointer-events:none}
+.device .appbar .btn,.device .toolbar .btn{white-space:nowrap;flex-shrink:0}
+.device .app-toast{pointer-events:none}
+.device .daily-label{white-space:nowrap}
+.device .challenge .answer-grid{min-height:0}
+.device .reward-number{font-size:var(--f48)}
+.device .btn,.device .nav-button{-webkit-tap-highlight-color:transparent}
+.device .apps-list .app-row[hidden]{display:none!important}
+.device .apps-list .no-results{display:none}
+.device .apps-list.no-match .no-results{display:block}
+.device .app-glyph,.device .app-glyph img{pointer-events:none}
+.device .app-tile{contain:layout style}
+.device .guardian-rail .identity img,.identity img{pointer-events:none}
+.device .empty-state .btn{white-space:nowrap}
+.device .status-pair .row-value{max-width:55%}
+.device .modal footer{flex-wrap:wrap}
+.device .rest-time.long{max-width:100%;white-space:normal}
+.device.ime .modal-scrim{padding:10px 25px;bottom:var(--keyboard,0)}
+.device.ime .modal-header{padding:9px 16px}
+.device.ime .modal-actions{padding:8px 15px}
+.device.ime .modal-content{overflow-y:auto}
+.device.ime .apps-admin,.device.ime .adult-dock{padding-bottom:var(--keyboard,0)}
+.device.ime .apps-list,.device.ime .all-apps{min-height:68px}
+@supports not (width:1cqw){
+ .app-glyph:not(.tiny){width:68px!important;height:68px!important}
+ .clock-dial{height:230px;width:230px}
+ .clock-text h2{font-size:42px}
+ .device .answer .picture-symbol{font-size:62px}
+}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+
+/* Composite only the transient scrim. Android System WebView can repeat a tile at
+   the edge of nested backdrop filters when the viewport changes during rotation. */
+.device{transform:none;zoom:var(--zoom)}
+.device .btn,.device .surface,.device .time-balance,.device .modal{
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+.device .shelf,.device .adult-dock{background:linear-gradient(150deg,#f7fdfff1 2%,#e6f5ffdf 63%,#c6f5eed9)}
+.device .clock-card{background:linear-gradient(171deg,#f4fcfff5,#b3e1fff0 50%,#e1f7ffe6 78%)}
+.device .time-balance{background:linear-gradient(153deg,#fffffffa,#f1fff9f5)}
+.device .modal{background:linear-gradient(134deg,#fcfeffff,#f0f9fffa 58%,#e4f3fffb)}
+.device .modal-scrim{background:#182f574f;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.guardian-mood .wallpaper,.parent-mood .wallpaper{display:none}
+.guardian-mood #scenery,.parent-mood #scenery{background:radial-gradient(ellipse at 98% 0%,#c7dcff,transparent 75%),linear-gradient(158deg,#f0f9fb,#e0efff 64%,#b4e5ea)}
+
+.device .tile-grid,.device .guardian-body>.split-cards,.device .answer-grid{animation:none}
+.device .modal{animation-duration:140ms}
+.device .app-glyph.real{box-shadow:0 6px 15px -7px #0e438f24}
+.device .clock-card,.device .shelf{overflow:hidden}
+.device .clock-card .time-arc,.device .star-glide img{filter:none}
+
+.device .apps-admin,.device .apps-browser,.device .assignment,.device .assignment>*,.device .choice-list,.device .choice,.device .selected-app{min-width:0;max-width:100%}
+.device .assignment-desktop,.device .choice-list{grid-template-columns:minmax(0,1fr)}
+.device .selected-app>div{display:block;flex:1 1 0%;overflow:hidden}
+.device .selected-app .app-glyph{flex:none}
+.device .app-row .app-name{overflow:hidden}
+.device .app-row .app-name strong{max-width:100%}
+.device .apps-browser .search-control {min-width:0}
+.device .selected-app h3{text-overflow:ellipsis}
+.device .modal .code-sample{white-space:pre-wrap;overflow-wrap:anywhere}
+.device .app-toast.visible{max-width:80%}
+
+/* The press is instant. Only animate the release, never layout or the whole page. */
+.device button{transition:transform 135ms cubic-bezier(.18,.8,.28,1)}
+.device button.touch-down:enabled{
+ transition:none;
+ transform:scale(.958);
+ box-shadow:inset 0 0 0 2px #257bff78,inset 0 0 0 220px #2489ff22;
+}
+.device button.row.touch-down,.device button.app-row.touch-down,.device button.choice.touch-down{
+ transform:scale(.987);border-radius:16px;
+}
+.device button.primary.touch-down,.device button.strong-blue.touch-down{
+ box-shadow:inset 0 0 0 2px #ffffff91,inset 0 0 0 170px #0c286d42;
+}
+.device button.segment.touch-down{border-radius:99px}
+.device .app-tile.touch-down,.device .app-tile[aria-busy=true]{
+ border-radius:22px;background:#ffffff80;box-shadow:inset 0 0 0 2px #276eff7a;
+}
+.device .app-tile .app-glyph{transition:transform 160ms cubic-bezier(.18,.82,.22,1)}
+.device .app-tile.touch-down .app-glyph,.device .app-tile[aria-busy=true] .app-glyph{
+ transition:none;transform:scale(.91);
+}
+.device .app-tile[aria-busy=true] .app-glyph:after{
+ content:"";display:block;position:absolute;inset:26%;border-radius:50%;box-sizing:border-box;
+ background:none;border:4px solid #ffffffbb;border-top-color:#1762ec;box-shadow:0 0 0 40px #08377d50;
+ animation:opening-app .72s linear .18s infinite;opacity:0;pointer-events:none;
+}
+@keyframes opening-app{from{opacity:1;transform:rotate(0)}to{opacity:1;transform:rotate(360deg)}}
+.device .all-apps .app-tile[hidden],.device .all-apps .no-results,.device .all-apps.no-match .tile-grid{display:none}
+.device .all-apps.no-match .no-results{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.device .segments:before{transition:transform .19s cubic-bezier(.2,.77,.26,1)}
+.device .switch:after{transition:transform 145ms cubic-bezier(.15,.83,.23,1)}
+.device .wave.sounding span{animation-duration:.38s}
+.device .wave.sounding span:nth-child(3n){animation-delay:-.24s}
+.device .wave.sounding span:nth-child(3n+1){animation-delay:-.12s}
+@media(prefers-reduced-motion:reduce){
+ .device button.touch-down:enabled,.device .app-tile .app-glyph,.device button:active{transform:none!important}
+ .device .app-tile[aria-busy=true] .app-glyph:after{opacity:1}
+}
+
+.device .nav-button[aria-busy=true]{background:#e7f3ff;color:#1156b5;box-shadow:inset 0 0 0 2px #3988f25e}
+.device .shelf-scroll>[hidden]{display:none!important}
+
+.device .prompt-block{text-align:center;min-width:0;max-width:100%}
+.device .question-title .prompt-block h2{max-width:100%;font-size:clamp(22px,var(--f34),38px);line-height:1.32}
+.device .question-title .prompt-block h2.long{font-size:clamp(19px,var(--f22),28px)}
+.device .question-title .btn{flex:none}
+.device .prompt-pictures{display:flex;justify-content:center;align-items:center;gap:clamp(5px,1.4cqw,18px);margin-top:4px;padding-block:1px 4px}
+.device .prompt-item{display:grid;place-items:center;flex:0 1 1.32em;font:clamp(30px,min(8.3cqw,8cqh),68px)/1.42 sans-serif}
+.device .prompt-item .picture-drawing{display:block;width:1.32em;height:1.3em}
+.device .prompt-item .picture-drawing.shape{width:1.15em;height:1.15em}
+.device .practice-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.device .practice-actions .btn{min-height:48px;padding-inline:15px}
+.device .modal[data-sheet="sample"] .modal-content{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+.device .modal[data-sheet="sample"] .prompt-block h2{font-size:var(--f24);line-height:1.35}
+.device .sample-caption,.device .sample-feedback{font-size:var(--f16);color:#33526b;text-align:center}
+.device .modal[data-sheet="sample"] .answer-grid{gap:11px}
+.device .modal[data-sheet="sample"] .answer{gap:4px;border-radius:22px;min-height:clamp(104px,16cqh,155px);font-size:var(--f17)}
+.device .modal[data-sheet="sample"] .answer .picture-drawing{width:74px;height:70px}
+.device .modal[data-sheet="sample"] .prompt-item .picture-drawing{width:1.1em;height:1.1em}
+.device .modal[data-sheet="sample"] .answer .picture-symbol{font-size:52px}
+.device .modal[data-sheet="sample"] .number-answer{font-size:var(--f34)}
+.device .assignment-desktop.filtered-out>*{display:none}
+.device .assignment-desktop.filtered-out:after{content:"请先找到要分组的应用";display:block;padding:14px;text-align:center;color:#45627c}
