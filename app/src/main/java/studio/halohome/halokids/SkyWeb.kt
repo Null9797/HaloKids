@@ -14,6 +14,9 @@ import org.json.JSONObject
 private const val ORIGIN = "https://halokids.invalid"
 private const val DOCUMENT = "$ORIGIN/index.html"
 
+// Only the immutable, explicitly enumerated UI files below. No catalog or family data.
+private val bundledUi = android.util.LruCache<String, ByteArray>(16)
+
 // The launcher and the settings activity share the catalog's rendered bitmaps.
 // Cache by bitmap identity, never by a short-lived item token. Account for both
 // the retained pixels and the PNG, and check each WebView's own map first.
@@ -61,8 +64,8 @@ internal class SkyWeb(
         setBackgroundColor(0xffdbefff.toInt())
         isLongClickable = false
         setOnLongClickListener { hitTestResult.type != WebView.HitTestResult.EDIT_TEXT_TYPE }
-        // The reference emulator's SwiftShader driver corrupts WebView tiles on rotation.
-        // Physical tablets retain hardware acceleration.
+        // SwiftShader is slow and can lose tiles during rotation. Keep hardware
+        // composition on real tablets, and the compatible path on Android Studio AVDs.
         if (Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish")
             setLayerType(View.LAYER_TYPE_SOFTWARE, null)
         isSaveEnabled = false
@@ -233,7 +236,9 @@ internal class SkyWeb(
                 "android.js" -> "application/javascript"
                 else -> return null
             }
-        return data(mime, context.assets.open("sky/$p"))
+        val bytes = bundledUi.get(p) ?: context.assets.open("sky/$p").use { it.readBytes() }
+            .also { bundledUi.put(p, it) }
+        return data(mime, ByteArrayInputStream(bytes))
     }
 
     private fun send(value: String) {

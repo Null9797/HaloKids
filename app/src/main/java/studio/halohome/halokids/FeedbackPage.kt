@@ -125,6 +125,7 @@ private fun HomeActivity.openIssueForm() {
     val uri = Uri.parse("https://github.com/" + BuildConfig.UPDATE_REPOSITORY + "/issues/new/choose")
     try {
         startActivity(Intent(Intent.ACTION_VIEW, uri))
+        if (desktop.protectSwitches) desktop.leaveChildHome()
     } catch (_: ActivityNotFoundException) {
         offerIssueAddress(uri)
     } catch (_: SecurityException) {

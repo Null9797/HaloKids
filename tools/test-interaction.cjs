@@ -62,8 +62,14 @@ async function interaction(browser,viewport,reducedMotion){
    receive({event:"shelf",value:"learn"});
    check(get(".tile-grid")===grid && get(".time-arc")===arc && get(".segments")===bar,"shelf reuse");
    check(bar.dataset.group==="learn" && get('.segment[aria-pressed=true]').dataset.value==="learn","last group wins");
+   atPage("paused",2,{seconds:854,remaining:33,fraction:.71,dayFraction:.55,lightEffects:true});
+   check(get(".time-arc")===arc && get(".tile-grid")===grid && get(".clock-text h2").textContent==="14:14" &&
+         get(".daily-value").textContent==="33分钟" && get(".time-balance p").textContent.includes("暂停"),"pause patch");
+   atPage("home",3);
+   check(get(".time-arc")===arc && get(".tile-grid")===grid && !get(".time-balance p").textContent.includes("暂停"),"home patch");
    for(const group of ["learn","story"]){
      atPage("home",1,{group,items:[["积木","4-2","play"]]});
+     check(!grid.isConnected,"revoked app cleared");
      const shortcut=get(".empty-state button");
      check(shortcut.dataset.value==="play" && shortcut.innerText.includes("玩一会儿"),"empty shortcut targets a populated shelf");
      shortcut.click();
@@ -103,6 +109,30 @@ async function interaction(browser,viewport,reducedMotion){
    model.filter="";markSearch();
    check(!get(".assignment-desktop").inert,"restored assignment");
    check(get('.app-row[data-value="44"]')===row,"retained rows");
+   atPage("system",60,{adminAvailable:true,switchProtection:false});
+   const panel=get(".guardian-body");
+   get('[data-open="childProtection"]').click();
+   get('[data-open="switchGuard"]').click();
+   check(opened==="switchGuard","opt-in explanation");
+   get('[data-action="protect"][data-value="switchOn"]').click();
+   check(eventsSent.at(-1).op==="protection" && eventsSent.at(-1).value==="switchOn" && !model.switchProtection,"no optimistic grants");
+   get('[data-open="childProtection"]').click();
+   get('[data-open="removalGuard"]').click();
+   check(!model.adminActive && opened==="removalGuard","system confirmation");
+   get('[data-value="adminOn"]').click();
+   check(eventsSent.at(-1).value==="adminOn"&&!model.adminActive,"admin requires consent");
+   atPage("parent",61,{items:[],counts:{learn:2,story:3,play:4}});
+   check(app.textContent.includes("9 个可用"),"overview aggregate");
+   openSheet("childPreview");
+   check(overlay.textContent.includes("3 个应用"),"category counts");
+   closeSheet();
+   atPage("system",62,{adminAvailable:true,switchProtection:false});
+   check(panel===get(".guardian-body"),"reuse unchanged page");
+   atPage("system",62,{grants:[false,false,false,false,false]});
+   check(panel!==get(".guardian-body"),"refresh changed permission status");
+   atPage("guide",63,{configured:false,grants:[false,false,false,false,false]});
+   get('.guide-copy [data-page="welcome"]').click();
+   check(eventsSent.at(-1).op==="finishGuide","first run can skip");
    atPage("voice",4);
    const sw=get('[data-action="voice-toggle"]');
    sw.click();atPage("voice",4,{voice:[false,true,true,true,true]});
@@ -158,7 +188,7 @@ async function interaction(browser,viewport,reducedMotion){
    const prior=eventsSent.length;
    receive({event:"redact"});
    check(waitingRail===null && !queuedRail && eventsSent.length===prior,"stale navigation cleared");
-   check(!apps.length && !app.children.length && !overlay.children.length && !held && !launching,"privacy");
+   check(panelCache.size===0 && !apps.length && !app.children.length && !overlay.children.length && !held && !launching,"privacy");
    receive({event:"assignment",value:"3-44:play"});
    check(!app.children.length,"late update");
  });

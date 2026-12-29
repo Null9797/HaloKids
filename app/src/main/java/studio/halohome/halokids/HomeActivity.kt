@@ -416,13 +416,13 @@ open class HomeActivity : Activity() {
                 sky?.onResume()
                 permissions.applyRecommendation()
                 if (
-                    sky == null && !guardian &&
+                    !guardian &&
                         !vault.configured &&
                         (!permissions.firstGuideFinished || permissions.finishingHomeChange) &&
                         !askedFirstPermissions
                 ) {
                     askedFirstPermissions = true
-                    openPermissionGuide()
+                    sky?.beginFirstGuide() ?: openPermissionGuide()
                 }
                 scan()
                 if (guardian) {

@@ -52,6 +52,9 @@ internal class SkyDesk(private val h: HomeActivity, host: FrameLayout, onFailure
     private var pendingCode: String? = null
     private var pinWait = -1L
     private var pinWasBusy = false
+    private var countedApps: List<AppItem>? = null
+    private var countedRevision = -1L
+    private var counts = JSONObject()
     private var listedRevision = -1L
     private var shownRoute = ""
     private var catalogVersion = 0
@@ -70,6 +73,15 @@ internal class SkyDesk(private val h: HomeActivity, host: FrameLayout, onFailure
     private var sample: Challenge? = null
     private var sampleSerial = 0L
     private val guardian = h is GuardianActivity
+    private val lightEffects = Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish" ||
+        h.getSystemService(android.app.ActivityManager::class.java).let { it.isLowRamDevice || it.memoryClass <= 192 }
+    private val removal by lazy { RemovalProtection(h.applicationContext) }
+
+    fun beginFirstGuide() {
+        if (guardian || h.vault.configured || h.permissions.firstGuideFinished) return
+        guideMask = 31
+        sub = steps.getOrElse(h.permissions.guideStep) { "guide" }
+    }
 
     init {
         host.addView(web, FrameLayout.LayoutParams(-1, -1))
@@ -160,6 +172,8 @@ internal class SkyDesk(private val h: HomeActivity, host: FrameLayout, onFailure
             return
         }
         if (h.screen == Screen.REST && r.gate == Gate.REST) {
+            if (lastReading?.let { (it.segment + 999) / 1000 } == (r.segment + 999) / 1000) return
+            lastReading = r
             web.event("tick", ((r.segment + 999) / 1000).toString())
         }
         if (h.screen != Screen.HOME || guardian || Household.adult) return
@@ -171,6 +185,18 @@ internal class SkyDesk(private val h: HomeActivity, host: FrameLayout, onFailure
             lastReading = r
             web.event("budget", ((r.segment + 999) / 1000).toString())
         }
+    }
+
+    // The dashboard and child preview only need counts, not names, icons or launch keys.
+    private fun putCounts(data: JSONObject) {
+        if (countedApps !== h.apps || countedRevision != h.catalog.assignmentRevision) {
+            val grouped = h.apps.mapNotNull { h.catalog.group(it) }.groupingBy { it }.eachCount()
+            counts = JSONObject()
+            Group.entries.forEach { counts.put(it.id(), grouped[it] ?: 0) }
+            countedRevision = h.catalog.assignmentRevision
+            countedApps = h.apps
+        }
+        data.put("counts", counts)
     }
 
     private fun appsFor(data: JSONObject, all: Boolean) {
@@ -234,6 +260,11 @@ internal class SkyDesk(private val h: HomeActivity, host: FrameLayout, onFailure
             )
         // Package-manager queries and diagnostic formatting are needed only in
         // the detailed checks. Never use cached grants to authorize an action.
+        if (h.screen == Screen.SYSTEM) {
+            d.put("switchProtection", h.desktop.protectSwitches)
+                .put("adminAvailable", removal.supported)
+                .put("adminActive", removal.active)
+        }
         val detailed = h.screen == Screen.SYSTEM && (sub.startsWith("check") || sub == "advancedResult")
         if (detailed) {
             val candidate =
@@ -289,6 +320,7 @@ internal class SkyDesk(private val h: HomeActivity, host: FrameLayout, onFailure
         val d =
             JSONObject()
                 .put("page", page)
+                .put("lightEffects", lightEffects)
                 .put("isAdult", adult)
                 .put("version", BuildConfig.VERSION_NAME)
                 .put("group", h.group.id())
@@ -320,10 +352,10 @@ internal class SkyDesk(private val h: HomeActivity, host: FrameLayout, onFailure
             page == "home" ||
                 page == "paused" ||
                 page == "adult" ||
-                elevated && (h.screen == Screen.PARENT || h.screen == Screen.APPS)
+                elevated && h.screen == Screen.APPS
         ) {
             appsFor(d, adult || elevated)
-        }
+        } else if (elevated && h.screen == Screen.PARENT) putCounts(d)
         if (page == "home" || page == "paused") {
             val today = r.local
             d.put(
@@ -509,6 +541,46 @@ internal class SkyDesk(private val h: HomeActivity, host: FrameLayout, onFailure
 
     private fun admin(op: String, v: String, j: JSONObject) {
         when (op) {
+            "protection" -> {
+                requireScreen(Screen.SYSTEM)
+                require(sub.isEmpty())
+                when (v) {
+                    "switchOn", "switchOff" -> {
+                        val turnOn = v == "switchOn"
+                        h.desktop.protectSwitches(turnOn)
+                        if (turnOn && !h.desktop.ready) {
+                            permissionAction("permission", "2", j)
+                            return
+                        }
+                    }
+                    "adminOn" -> {
+                        if (!removal.active) {
+                            h.skyReturningSystem()
+                            try {
+                                removal.request(h)
+                            } catch (_: RuntimeException) {
+                                h.skyCancelledSystem()
+                                web.event("error", "系统未提供设备管理应用入口")
+                            }
+                            return
+                        }
+                    }
+                    "adminOff" -> {
+                        removal.deactivate()
+                        // Android commits deactivation asynchronously. Only show system state.
+                        for (delay in listOf(450L, 1800L)) web.postDelayed({
+                            if (h.skyActive() && h.screen == Screen.SYSTEM && h.hasGrant()) show(h.reading)
+                        }, delay)
+                    }
+                    else -> return
+                }
+                show(h.reading)
+                web.event("toast", when (v) {
+                    "adminOff" -> "已请求停用，请核对系统状态"
+                    "switchOn" -> "回到儿童首页后开始守护"
+                    else -> "已关闭防跳过"
+                })
+            }
             "sample", "sampleSound", "sampleEnd" -> practice(op, v, j)
             "closeSettings" -> {
                 h.finish()
@@ -647,7 +719,10 @@ internal class SkyDesk(private val h: HomeActivity, host: FrameLayout, onFailure
             "github" -> {
                 requireScreen(Screen.SYSTEM, Screen.FEEDBACK)
                 if (
-                    runCatching { h.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ISSUES))) }
+                    runCatching {
+                        h.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ISSUES)))
+                        if (h.desktop.protectSwitches) h.desktop.leaveChildHome()
+                    }
                         .isFailure
                 )
                     web.event("sheet", "noBrowser")
@@ -731,6 +806,7 @@ internal class SkyDesk(private val h: HomeActivity, host: FrameLayout, onFailure
             if (v !in steps && v != "guideDone") return
             guideMask = j.optInt("mask", 31).takeIf { it in 1..31 } ?: 31
             sub = v
+            if (!guardian) h.permissions.saveStep(steps.indexOf(v).coerceAtLeast(0))
             show(h.reading)
             return
         }

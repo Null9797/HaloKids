@@ -87,6 +87,23 @@ function adultHome(){
   <label class="search-control">${glyph("search")}<input id="adult-query" type="search" placeholder="搜索应用" aria-label="搜索应用" value="${esc(model.search)}" autocomplete="off"/></label></header>
   <div class="scroll all-apps" tabindex="0" aria-label="家长应用列表">${adultApps()}</div></section></main>`;
 }
+// Cache only static settings panels during a single verified visit. Content is
+// keyed by the exact rendered markup. No forms, application list, or dialogs.
+const panelCache=new Map();
+function swapPanel(main,html,nav){
+ const old=main.querySelector(".guardian-body");
+ if(!["time","parent","quizRules","system"].includes(nav)){
+    old.outerHTML=html;return;
+ }
+ const entry=panelCache.get(nav);
+ if(entry?.html===html){
+    if(entry.node!==old)old.replaceWith(entry.node);
+    entry.node.scrollTop=0;
+    return;
+ }
+ old.outerHTML=html;
+ panelCache.set(nav,{html,node:main.querySelector(".guardian-body")});
+}
 function guardianPage(page,update=false){
  const detail=healthRoutes.includes(page);
  const nav=healthRoutes.includes(page)?"system":page;
@@ -113,7 +130,7 @@ function guardianPage(page,update=false){
    const main=app.querySelector(".guardian-main");
    main.setAttribute("aria-label",pages[nav][0]);
    main.querySelector(".page-name").outerHTML=heading;
-   main.querySelector(".guardian-body").outerHTML=body;
+   swapPanel(main,body,detail?"health":nav);
    return;
  }
  const status=`<div class="auth-status">${stateBadge(auth,"success","shield")}<span>${model.isAdult?"儿童限制已暂停":"离开后自动锁定"}</span></div>`;
@@ -142,7 +159,7 @@ function allowance(){
  return {total,remaining:model.remaining};
 }
 function overview(){
- const allowed=model.assignments.filter(entry=>entry!=="none").length;
+ const allowed=model.counts?Object.values(model.counts).reduce((a,b)=>a+b,0):model.assignments.filter(entry=>entry!=="none").length;
  const {total,remaining}=allowance();
  const grantCount=model.grants.filter(Boolean).length;
  return `<section class="surface dashboard">
@@ -175,7 +192,7 @@ function systemSettings(){
  const problem=disconnected||model.homeHealth==="mismatch"||model.homeHealth==="missing";
  const ready=model.grants[1]&&model.homeHealth!=="mismatch"&&model.homeHealth!=="missing";const pending=model.homeHealth==="selected";
  const count=model.grants.filter(Boolean).length;
- return `${banner(gem(disconnected?"shield":"home",problem?"peach":ready?"mint":"sky"),disconnected?"自动返回服务未连接":model.homeHealth==="mismatch"?"已选 HaloKids，Home 仍指向其他入口":pending?"已选择 HaloKids，请验证返回位置":ready?"已设为默认桌面":"当前未设为默认桌面",disconnected?"已授权，但暂时不能自动返回。":model.homeHealth==="mismatch"?"请先选原桌面，再选 HaloKids，按 Home 键验证。":pending||ready?"按 Home 键试一次，确认实际返回的位置。":"按 Home 键可能会回到系统桌面，仍可从应用图标进入。",btn(disconnected?"检查服务":model.homeHealth==="mismatch"?"重新选择":"检查桌面",disconnected?{icon:"rotate",style:"primary",sheet:"reconnect"}:model.homeHealth==="mismatch"?{icon:"rotate",style:"primary",sheet:"defaultHome"}:{icon:"activity",style:"primary",page:"checkHome"}))}
+ return `${banner(gem(disconnected?"shield":"home",problem?"peach":ready?"mint":"sky"),disconnected?"自动返回服务未连接":model.homeHealth==="mismatch"?"已选 HaloKids，Home 仍指向其他入口":pending?"已选择 HaloKids，请验证返回位置":ready?"已设为默认桌面":"当前未设为默认桌面",disconnected?"已授权，但暂时不能自动返回。":model.homeHealth==="mismatch"?"请先选原桌面，再选 HaloKids，按 Home 键验证。":pending||ready?"按 Home 键试一次，确认实际返回的位置。":"按 Home 键可能会回到系统桌面，仍可从应用图标进入。",btn("儿童守护",{icon:"shield",sheet:"childProtection",style:"soft"})+btn(disconnected?"检查服务":model.homeHealth==="mismatch"?"重新选择":"检查桌面",disconnected?{icon:"rotate",style:"primary",sheet:"reconnect"}:model.homeHealth==="mismatch"?{icon:"rotate",style:"primary",sheet:"defaultHome"}:{icon:"activity",style:"primary",page:"checkHome"}))}
  <div class="split-cards">
  ${panel("系统权限",stack([
    row("默认桌面",{icon:"home",tone:"sky",value:pending||model.homeHealth==="mismatch"?"待验证":ready?"已设为默认":"未设为默认",sheet:"defaultHome"}),
@@ -227,7 +244,7 @@ function healthPage(page){
  const selected=model.permissionsSelected.map((v,i)=>v?i:-1).filter(i=>i!==-1);
  if(page==="permissionPlan"){
  return `${banner(gem("shield","mint"),"先选择，再逐项确认","只申请勾选的项目。随时可以跳过，系统设置中可以撤销。",stateBadge("选中 "+selected.length+" 项"))}
- <section class="surface panel access-list">${stack(permissions.map((item,i)=>row(item.title,{icon:item.icon,tone:item.tone,checked:model.permissionsSelected[i],detail:["在其他应用里收到休息通知","按 Home 键回到 HaloKids","从其他系统桌面尝试返回，不读取屏幕内容","核对到点时的前台应用，只在本机判断","到点时尝试在应用上方显示休息页"][i],value:model.grants[i]?"已允许":"",action:"pick-access",parameter:i})))}</section>
+ <section class="surface panel access-list">${stack(permissions.map((item,i)=>row(item.title,{icon:item.icon,tone:item.tone,checked:model.permissionsSelected[i],detail:["在其他应用里收到休息通知","按 Home 键回到 HaloKids","默认识别桌面。防跳过另行启用，不读取屏幕内容","核对到点时的前台应用，只在本机判断","到点时尝试在应用上方显示休息页"][i],value:model.grants[i]?"已允许":"",action:"pick-access",parameter:i})))}</section>
  <div class="plan-foot">${btn("查看授权说明",{icon:"info",sheet:"privacy",style:"plain"})}${btn("开始设置",{style:"primary",icon:"arrow",sheet:"consent",disabled:!selected.length})}</div>`;
  }
  if(page==="advanced"||page==="advancedResult"){

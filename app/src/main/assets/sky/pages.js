@@ -165,7 +165,7 @@ function permissionGuide(page) {
         <h1>${completed ? "权限检查结果" : entry.title}</h1>
         ${completed ? `<div class="guide-summary rows">${permissions.map((p,i) =>
           row(p.title,{ value:model.grants[i] ? "已开启" : "待授权", icon:p.icon, tone:p.tone, page:p.route })).join("")}</div>
-          ${note(model.grants[4] ? "已允许上层显示。到点时会尝试打开休息页。" : "可在「桌面与恢复」补开权限并预览休息页。")}`
+          ${note(model.grants[4] ? "可在「桌面与恢复 → 儿童守护」另开防跳过与防误卸载。" : "权限可稍后补充。防跳过与防误卸载在「桌面与恢复 → 儿童守护」单独开启。")}`
          : `<p>${entry.detail}</p>
            ${active === 1 ? note(model.homeHealth==="mismatch"?"系统入口不一致。请先选原桌面，再选 HaloKids。":"系统列表没有 HaloKids 时，可以继续从应用图标进入。")
                : note(["跳过后，可能无法从其他应用收到休息通知。","","跳过后，从其他桌面返回需要手动操作。","跳过后，无法确认当前应用是否仍在前台。","跳过后，可能要回到儿童首页才能看到休息页。"][active])}`}
@@ -177,7 +177,7 @@ function permissionGuide(page) {
           + (active === 1 ? btn("没有选择框", { style:"plain", sheet:"roleUnavailable" }) : "")
           + (active === 4 ? btn("预览休息页", { style:"plain", sheet:"restPreview", icon:"eye" }) : "")}
         </div>
-        ${!completed ? btn("结束引导", { style:"plain small", page:guideExit }) : ""}
+        ${!completed ? btn(model.configured?"结束引导":"稍后设置", { style:"plain small", page:guideExit }) : ""}
       </div>
     </section></main>`;
 }

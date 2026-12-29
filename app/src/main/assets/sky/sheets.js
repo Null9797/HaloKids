@@ -107,8 +107,28 @@ Object.assign(sheets, {
   switchHome: information("切回系统桌面","home",() =>
     sheetBody("切回系统桌面时，HaloKids 会关闭自动返回。请在 Android 的选择器中选原来的系统桌面。"),
     () => cancel() + ok("打开系统桌面设置","switch-home","system","external")),
+  childProtection: information("儿童守护","shield",() =>
+    stack([
+      row("防跳过",{icon:"exchange",tone:"sky",sheet:"switchGuard",
+        value:!model.switchProtection?"未开启":model.isAdult?"家长模式":model.grants[2]?"已开启":"待连接",
+        detail:"从最近任务打开其他应用时，尝试返回小屋"}),
+      row("防误卸载",{icon:"lock",tone:"mint",sheet:"removalGuard",
+        value:model.adminActive?"已激活":model.adminAvailable?"未开启":"系统不支持",
+        detail:"卸载前先由系统确认停用设备管理应用"})
+    ]) + note("家长模式暂停防跳过。系统设置、电话等入口仍可使用。普通安装不能锁死系统导航。"),
+    ()=>ok("完成")),
+  switchGuard: information("防跳过","exchange",() =>
+    sheetBody("回到儿童首页后，只允许继续使用从小屋打开、正在计时的应用。从最近任务进入其他受守护应用时，尝试回到 HaloKids。") +
+    note("需启用「HaloKids 自动返回」。仅在本机核对可启动应用的窗口标识，不读取屏幕内容，不保存使用记录。系统限制或分屏可能影响返回。"),
+    ()=>cancel()+(model.switchProtection?btn("关闭防跳过",{action:"protect",value:"switchOff"}):"")+
+      (!model.switchProtection?ok(model.grants[2]?"同意并开启":"同意并去授权","protect","switchOn"):
+        !model.grants[2]?ok("检查连接","protect","switchOn"):"")),
+  removalGuard: information("防误卸载","lock",() =>
+    sheetBody("启用后，普通卸载前需先停用 HaloKids 设备管理应用。此功能不申请锁屏、更改密码或清除设备数据。")+
+    note(model.adminAvailable?"可在此关闭，也可在系统设置中搜索「设备管理应用」并停用。系统可能允许停用后直接卸载。":"这台平板不提供设备管理功能。"),
+    ()=>cancel()+(model.adminActive?ok("确认停用","protect","adminOff"):model.adminAvailable?ok("前往系统确认","protect","adminOn","external"):"")),
   access: information("无障碍自动返回","shield",() =>
-    sheetBody("允许后，孩子误入其他系统桌面时，HaloKids 会尝试拉回儿童首页。服务只根据窗口标识判断。")
+    sheetBody("允许后，孩子误入其他系统桌面时，HaloKids 会尝试拉回儿童首页。可在「儿童守护」另开防跳过，仅在本机核对应用窗口标识。")
     + note("在系统设置启用「HaloKids 自动返回」，然后回一次儿童首页。"),
     () => cancel() + ok(model.grants[2] ? "关闭自动返回" : "同意并打开设置",
       model.grants[2] ? "disable-access" : "request-permission",2,"external")),
@@ -255,7 +275,7 @@ sheets.adultInfo=information("家长模式","person",()=>stack([
  row("不消耗儿童时间",{icon:"timer",detail:"儿童用时和答题奖励保持不变。休息按实际时间结束。"}),
  row("切回儿童模式",{icon:"kids",detail:"点右上角切回，或锁屏、重启。可用时段与每日额度按当前时间重新判断。"})
 ]),()=>cancel("知道了")+ok("切回儿童模式","lock-now",null,"lock"));
-sheets.childPreview=information("儿童桌面预览","kids",()=>stack(["learn","story","play"].map(g=>row(groupInfo[g][0],{icon:groupInfo[g][1],tone:groupInfo[g][2],value:model.assignments.filter(item=>item===g).length+" 个应用"})))+note("回到儿童模式后，儿童分组、使用限额和提醒会立即生效。"),()=>cancel("关闭")+ok("切回儿童模式","lock-now",null,"kids"));
+sheets.childPreview=information("儿童桌面预览","kids",()=>stack(["learn","story","play"].map(g=>row(groupInfo[g][0],{icon:groupInfo[g][1],tone:groupInfo[g][2],value:(model.counts?.[g]??model.assignments.filter(item=>item===g).length)+" 个应用"})))+note("回到儿童模式后，儿童分组、使用限额和提醒会立即生效。"),()=>cancel("关闭")+ok("切回儿童模式","lock-now",null,"kids"));
 Object.assign(sheets,{
   quitChallenge: information("先休息一会儿？","cup",()=>sheetBody("现在结束会收起本轮挑战，这次休息不能再开始新的一轮。"),()=>btn("结束本轮挑战",{action:"end-challenge"})+ok("继续答题","close-sheet",null,"play")),
   appGone:information("暂时打不开这个应用","folder",()=>sheetBody("它可能已经移除。试试别的应用，或请家长重新查看应用分组。"),()=>ok("回到小屋","close-sheet",null,"home")),

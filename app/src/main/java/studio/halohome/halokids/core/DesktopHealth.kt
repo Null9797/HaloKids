@@ -30,6 +30,8 @@ internal object DesktopHealth {
     fun ready(wanted: Boolean, authorized: Boolean, connected: Boolean): Boolean =
         wanted && authorized && connected
 
+    fun timely(now: Long, eventAt: Long): Boolean = now - eventAt in 0L..WINDOW_EVENT_LIFETIME_MS
+
     fun shouldReturn(now: Long, eventAt: Long, lastAttempt: Long): Boolean =
-        now - eventAt in 0L..WINDOW_EVENT_LIFETIME_MS && now - lastAttempt >= RETURN_COOLDOWN_MS
+        timely(now, eventAt) && now - lastAttempt >= RETURN_COOLDOWN_MS
 }

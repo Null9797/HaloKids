@@ -74,7 +74,7 @@ const groupInfo = {
 const permissions = [
   { route: "guide", title: "通知权限", icon: "bell", tone: "sky", detail: "到点时，在其他应用里也能收到通知。点通知可进入休息页。", action: "允许通知" },
   { route: "guideHome", title: "默认桌面", icon: "home", tone: "lilac", detail: "设为默认后，按系统 Home 键可回到 HaloKids。可选桌面由平板系统提供。", action: "设为默认桌面" },
-  { route: "guideAccess", title: "无障碍自动返回", icon: "shield", tone: "mint", detail: "误入其他系统桌面时尝试回到 HaloKids。判断只在本机进行，使用桌面窗口标识。", action: "打开无障碍设置" },
+  { route: "guideAccess", title: "无障碍自动返回", icon: "shield", tone: "mint", detail: "误入其他系统桌面时尝试回到 HaloKids。默认仅识别桌面。家长可另开防跳过，在本机判断应用切换，不读取屏幕内容。", action: "打开无障碍设置" },
   { route: "guideUsage", title: "使用情况访问权", icon: "activity", tone: "lilac", detail: "到点时核对前台是否仍为刚才打开的应用。前台状态只在本机使用。", action: "打开使用情况设置" },
   { route: "guideOverlay", title: "上层显示权限", icon: "layers", tone: "peach", detail: "让 HaloKids 在到点时尝试显示休息页。具体效果取决于系统和应用状态。", action: "打开上层显示设置" },
 ];

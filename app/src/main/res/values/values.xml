@@ -3,7 +3,9 @@
     <string name="allowed_apps_count">%1$d 个已允许</string>
     <string name="app_name">HaloKids</string>
     <string name="home_return_name">HaloKids 自动返回</string>
-    <string name="home_return_description">孩子使用 HaloKids 时，误打开系统桌面就尝试回到儿童主页。仅识别桌面窗口的应用和界面标识。家长可以在 HaloKids 的桌面与恢复或在此关闭。</string>
+    <string name="home_return_description">孩子使用 HaloKids 时，误打开系统桌面就尝试回到儿童主页。另行启用防跳过后，也会用可启动应用的窗口标识核对当前计时。只在本机判断，不读取屏幕内容。可以在此关闭。</string>
+    <string name="removal_admin">HaloKids 防误卸载</string>
+    <string name="removal_details">卸载前需先取消设备管理应用激活。不申请锁屏、更改密码或擦除数据。可在系统设置中随时停用。</string>
     <string name="wait_pin">请在 %1$d 秒后再试。</string>
     <string name="ascii_field_value">%1$s</string>
     <style name="HaloTheme" parent="@android:style/Theme.Material.Light.NoActionBar">

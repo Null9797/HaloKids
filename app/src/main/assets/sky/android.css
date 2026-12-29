@@ -61,7 +61,7 @@ button{touch-action:manipulation}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
 
-/* Composite only the transient scrim. Android System WebView can repeat a tile at
+/* Use a tinted scrim. Android System WebView can repeat a tile at
    the edge of nested backdrop filters when the viewport changes during rotation. */
 .device{transform:none;zoom:var(--zoom)}
 .device .btn,.device .surface,.device .time-balance,.device .modal{
@@ -71,7 +71,14 @@ button{touch-action:manipulation}
 .device .clock-card{background:linear-gradient(171deg,#f4fcfff5,#b3e1fff0 50%,#e1f7ffe6 78%)}
 .device .time-balance{background:linear-gradient(153deg,#fffffffa,#f1fff9f5)}
 .device .modal{background:linear-gradient(134deg,#fcfeffff,#f0f9fffa 58%,#e4f3fffb)}
-.device .modal-scrim{background:#182f574f;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.device .modal-scrim{background:#132c565c;backdrop-filter:none;-webkit-backdrop-filter:none}
+.device .guardian-main,.device .shelf-scroll{contain:layout style}
+.device .app-row{content-visibility:auto;contain-intrinsic-size:auto 66px}
+.device.compact .app-row{contain-intrinsic-size:auto 57px}
+.device .help-line .btn{white-space:nowrap}
+.device.portrait .help-line{flex-wrap:wrap}
+.device.portrait .help-line>div{flex-basis:70%}
+.device.portrait .help-line>.btn{flex:1 0 auto}
 .guardian-mood .wallpaper,.parent-mood .wallpaper{display:none}
 .guardian-mood #scenery,.parent-mood #scenery{background:radial-gradient(ellipse at 98% 0%,#c7dcff,transparent 75%),linear-gradient(158deg,#f0f9fb,#e0efff 64%,#b4e5ea)}
 
@@ -93,7 +100,22 @@ button{touch-action:manipulation}
 .device .app-toast.visible{max-width:80%}
 
 /* The press is instant. Only animate the release, never layout or the whole page. */
-.device button{transition:transform 135ms cubic-bezier(.18,.8,.28,1)}
+.device button{touch-action:manipulation;transition:transform 105ms cubic-bezier(.18,.8,.28,1)}
+/* A nav tap immediately swaps a panel. Keep highlight feedback without also
+   repainting both large surfaces for the entire release animation. */
+.device .guardian-rail .nav-button{transition:none;transform:none}
+.device.guardian-mood .guardian-body .surface{box-shadow:0 3px 8px -5px #28568c36;border-color:#fffffff0}
+.device .guardian-rail{contain:layout style}
+.device.guardian-mood .row,.device .app-row{touch-action:pan-y}
+.device.light-effects button,.device.light-effects .app-tile .app-glyph,
+.device.light-effects .switch:after,.device.light-effects .segments:before{transition:none}
+.device.light-effects{--elevation:0 3px 8px -5px #324f8540}
+.device.light-effects.guardian-mood #scenery,.device.light-effects.parent-mood #scenery{background:linear-gradient(148deg,#eaf5ff,#cce7fb)}
+.device.light-effects.guardian-mood .guardian-body .surface,
+.device.light-effects .guardian-rail{background:#f1f8ffdb;box-shadow:none}
+.device.light-effects .modal{box-shadow:0 4px 12px #2447772d;animation:none}
+.device.light-effects .app-glyph.real,.device.light-effects .chip{box-shadow:none}
+.device.light-effects button.touch-down:enabled{transform:none}
 .device button.touch-down:enabled{
  transition:none;
  transform:scale(.958);

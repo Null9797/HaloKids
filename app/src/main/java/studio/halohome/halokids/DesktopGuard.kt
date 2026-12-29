@@ -20,6 +20,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import java.util.UUID
 import studio.halohome.halokids.core.DesktopHealth
+import studio.halohome.halokids.core.SwitchPolicy
 
 internal class DesktopGuard(context: Context) {
     private val app = context.applicationContext
@@ -28,6 +29,14 @@ internal class DesktopGuard(context: Context) {
 
     val wanted: Boolean
         get() = preferences.getBoolean(ENABLED, false)
+
+    // Separate opt-in. An upgrade must never broaden an existing accessibility grant.
+    val protectSwitches: Boolean
+        get() = preferences.getBoolean(SWITCHES, false)
+
+    fun protectSwitches(enable: Boolean) {
+        preferences.edit().putBoolean(SWITCHES, enable).apply()
+    }
 
     val armed: Boolean
         get() = !Household.adult && DesktopHealth.armed(
@@ -71,7 +80,7 @@ internal class DesktopGuard(context: Context) {
 
     fun leaveChildHome() = preferences.edit().remove(ARMED_BOOT).apply()
 
-    fun disable() = preferences.edit().remove(ARMED_BOOT).putBoolean(ENABLED, false).apply()
+    fun disable() = preferences.edit().remove(ARMED_BOOT).remove(SWITCHES).putBoolean(ENABLED, false).apply()
 
     fun listen(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
         preferences.registerOnSharedPreferenceChangeListener(listener)
@@ -80,6 +89,7 @@ internal class DesktopGuard(context: Context) {
         preferences.unregisterOnSharedPreferenceChangeListener(listener)
 
     companion object {
+        internal const val SWITCHES = "protect_switches"
         internal const val ENABLED = "enabled"
         internal const val ARMED_BOOT = "armed_boot"
         private const val HEARTBEAT = "service_heartbeat"
@@ -90,12 +100,14 @@ internal class DesktopGuard(context: Context) {
     }
 }
 
-/** Only listens for a known launcher activity being shown. The system owns authorization. */
+/** Never retrieves window contents. App-level routing requires its own guardian opt-in. */
 class HomeReturnService : AccessibilityService() {
     private val guard by lazy { DesktopGuard(this) }
     private var connected = false
     private var homes = emptySet<ComponentName>()
+    private var watched = emptySet<String>()
     private var lastAttempt = -2000L
+    private var lastTarget: String? = null
     private val handler = Handler(Looper.getMainLooper())
     private val beat = object : Runnable {
         override fun run() {
@@ -108,7 +120,7 @@ class HomeReturnService : AccessibilityService() {
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             when (key) {
                 DesktopGuard.ENABLED -> if (!guard.wanted && connected) disableSelf() else subscribe()
-                DesktopGuard.ARMED_BOOT -> subscribe()
+                DesktopGuard.ARMED_BOOT, DesktopGuard.SWITCHES -> subscribe()
                 else -> Unit
             }
         }
@@ -144,9 +156,30 @@ class HomeReturnService : AccessibilityService() {
         if (!connected) return
         homes = if (guard.armed) otherHomes() else emptySet()
         val info = serviceInfo ?: return
-        info.packageNames = homes.map { it.packageName }.distinct().toTypedArray()
-        info.eventTypes = if (homes.isEmpty()) 0 else AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        val launchers = homes.mapTo(mutableSetOf()) { it.packageName }
+        watched = if (guard.armed && guard.protectSwitches) {
+            runCatching { switchTargets() - launchers }.getOrDefault(emptySet())
+        } else emptySet()
+        info.packageNames = (launchers + watched).toTypedArray()
+        info.eventTypes = if (homes.isEmpty() && watched.isEmpty()) 0 else AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         serviceInfo = info
+    }
+
+    // Do not subscribe to system settings, permission dialogs, the installer, calls or keyboards.
+    private fun switchTargets(): Set<String> {
+        val exempt = mutableSetOf(packageName, "android", "com.android.systemui",
+            "com.android.settings", "com.android.permissioncontroller", "com.google.android.permissioncontroller",
+            "com.android.packageinstaller", "com.google.android.packageinstaller", "com.android.phone",
+            "com.android.emergency", "com.android.incallui")
+        for (action in listOf(Settings.ACTION_SETTINGS, Intent.ACTION_DIAL, Intent.ACTION_CALL_BUTTON)) {
+            packageManager.resolveActivity(Intent(action), PackageManager.MATCH_DEFAULT_ONLY)
+                ?.activityInfo?.packageName?.let(exempt::add)
+        }
+        getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            .enabledInputMethodList.forEach { exempt.add(it.packageName) }
+        return packageManager.queryIntentActivities(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
+        ).mapNotNull { it.activityInfo?.packageName }.toSet() - exempt
     }
 
     private fun otherHomes(): Set<ComponentName> =
@@ -175,16 +208,27 @@ class HomeReturnService : AccessibilityService() {
             return
         val pkg = event.packageName?.toString() ?: return
         val name = event.className?.toString() ?: return
-        if (name.isEmpty() || ComponentName.createRelative(pkg, name) !in homes) return
+        if (name.isBlank()) return
+        val home = ComponentName.createRelative(pkg, name) in homes
+        if (!home && (pkg !in watched || !guard.protectSwitches ||
+                name.startsWith("android.widget.") || name.startsWith("android.view."))) return
         val now = SystemClock.uptimeMillis()
-        if (!DesktopHealth.shouldReturn(now, event.eventTime, lastAttempt)) return
+        if (!SwitchPolicy.acceptEvent(now, event.eventTime, lastAttempt, pkg == lastTarget, home)) return
         if (
             !getSystemService(PowerManager::class.java).isInteractive ||
                 getSystemService(KeyguardManager::class.java).isKeyguardLocked
         )
             return
 
+        if (!home) {
+            val family = Family.get(this)
+            if (!family.pin.onboarded) return
+            val reading = runCatching { family.data.transact() }.getOrNull() ?: return
+            if (!SwitchPolicy.returnToShelf(guard.armed, guard.protectSwitches, Household.adult, pkg,
+                    reading.gate, reading.book.sessionApp)) return
+        }
         lastAttempt = now
+        lastTarget = pkg
         // Android and the device firmware may decline a background activity launch.
         try {
             startActivity(

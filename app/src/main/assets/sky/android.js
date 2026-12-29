@@ -79,7 +79,7 @@ function draw(keep=false,keepRail=false){
  self.classList.toggle("rest-mood",gate);
  if(keepRail && app.querySelector(".guardian-rail"))guardianPage(current,true);
  else app.innerHTML=screenContent(current);
- if(keep)app.querySelectorAll(".scroll").forEach((n,i)=>n.scrollTop=scrolls[i]||0);
+ if(keep && scrolls.some(Boolean))app.querySelectorAll(".scroll").forEach((n,i)=>{if(scrolls[i])n.scrollTop=scrolls[i]});
  const head=app.querySelector(".question-title h2");
  if(head && head.textContent.length>15)head.classList.add("long");
  if(model.remaining>=1000)app.querySelector(".daily-value")?.classList.add("wide");
@@ -108,11 +108,7 @@ function eventMessage(e){
       text.textContent=display;
       text.classList.toggle("long",display.length>6);
       text.setAttribute("aria-label","本段可用 "+display);
-      const a=(135+270*ratio)*Math.PI/180;
-      app.querySelector(".arc-remaining").setAttribute("stroke-dasharray",(270*ratio)+" 360");
-      const dot=app.querySelector(".arc-end");
-      dot.setAttribute("cx",160+144*Math.cos(a));
-      dot.setAttribute("cy",160+144*Math.sin(a));
+      setArc(ratio);
     }
     break;
  }
@@ -137,13 +133,54 @@ function eventMessage(e){
  case "reset":closeSheet();model.pin=["",""];pinSent=false;draw();break;
  case "sheet":endLaunch();openSheet(v);break;
  case "updateNotice":pendingVersion=v;if(!opened&&["home","paused"].includes(current))openSheet("updateNotice");break;
- case "redact":clearInteraction();clearTimeout(toastTimer);toast.textContent="";toast.classList.remove("visible");pendingVersion="";model={};pinSent=false;apps=[];current="";opened=null;modalData={};origin=null;overlay.replaceChildren();app.replaceChildren();app.inert=false;break;
+ case "redact":panelCache.clear();clearInteraction();clearTimeout(toastTimer);toast.textContent="";toast.classList.remove("visible");pendingVersion="";model={};pinSent=false;apps=[];current="";opened=null;modalData={};origin=null;overlay.replaceChildren();app.replaceChildren();app.inert=false;break;
  }
+}
+// Returning from an app changes the budget and often the session gate, but
+// the catalog usually stays identical. Never preserve tiles across a new token
+// assignment, a mode change or a visibility revocation.
+function sameShelf(before,s){
+ const home=p=>p==="home"||p==="paused";
+ return home(current)&&home(s.page)&&!opened&&!s.open&&!s.isAdult&&!before.isAdult&&
+   s.group===before.group && s.date===before.date && s.greeting===before.greeting&&
+   s.scanning===before.scanning&&s.scanFailed===before.scanFailed&&
+   !!s.items && s.items.length===apps.length && apps.every((a,i)=>
+     a[1]===s.items[i][1] && a[0]===s.items[i][0] && a[2]===s.items[i][2]) &&
+   !!app.querySelector(".clock-card .time-arc");
+}
+function updateClock(){
+ const dial=app.querySelector(".clock-card");
+ const paused=current==="paused", label=duration(model.seconds);
+ self.dataset.route=current;
+ const clock=dial.querySelector(".clock-text h2");
+ clock.textContent=label;
+ clock.classList.toggle("long",label.length>6);
+ clock.setAttribute("aria-label","本段可用 "+label);
+ dial.querySelector(".clock-kind").innerHTML=glyph(paused?"pause":"timer")+"本段可用";
+ setArc(model.fraction);
+ const daily=dial.querySelector(".daily-value");
+ daily.firstChild.nodeValue=String(model.remaining);
+ daily.classList.toggle("wide",model.remaining>=1000);
+ const meter=dial.querySelector(".time-balance .meter"),percent=Math.round(100*model.dayFraction);
+ meter.setAttribute("aria-valuenow",String(percent));
+ meter.querySelector("span").style.width=percent+"%";
+ dial.querySelector(".time-balance p").textContent=paused?"已暂停 · 打开应用继续":model.quizWon?"挑战奖励 · 打开应用开始计时":"打开应用后开始计时";
+ endLaunch();
+}
+function setArc(ratio){
+ const a=(135+270*ratio)*Math.PI/180;
+ app.querySelector(".arc-remaining").setAttribute("stroke-dasharray",(270*ratio)+" 360");
+ const dot=app.querySelector(".arc-end");
+ dot.setAttribute("cx",160+144*Math.cos(a));
+ dot.setAttribute("cy",160+144*Math.sin(a));
 }
 function receive(s){
  if(s.event)return eventMessage(s);
  const changed=s.page!==current||model.token!==s.token;
  const before=model;
+ const keepShelf=sameShelf(before,s);
+ self.classList.toggle("light-effects",!!s.lightEffects);
+ if(!isGuardian(s.page))panelCache.clear();
  // A later rail tap may arrive while Kotlin is changing the navigation token.
  // Replay only that tap, and only after the expected authenticated response.
  const follow=changed && waitingRail && waitingRail.page===s.page && waitingRail.token===before.token ? queuedRail : "";
@@ -167,7 +204,8 @@ function receive(s){
  guideExit=s.configured?"system":"welcome";
  if(before.font!==model.font || activeW!==innerWidth || activeH!==innerHeight)fit();
  // Preserve the actual switch nodes so the thumb can travel to its new state.
- if(!changed && current==="voice" && !s.open && app.querySelector(".voice-art")){
+ if(keepShelf)updateClock();
+ else if(!changed && current==="voice" && !s.open && app.querySelector(".voice-art")){
     app.querySelectorAll('[data-action="voice-toggle"]').forEach(b=>{
       b.setAttribute("aria-checked",String(!!model.voice[+b.dataset.value]));
     });
@@ -445,6 +483,7 @@ function action(k,v,target){
  case "recheck-service":closeSheet();send("reload");send("permission",2);break;
  case "switch-home":closeSheet();send("switchHome");break;
  case "disable-access":closeSheet();send("disableAccess");break;
+ case "protect":closeSheet();send("protection",v);break;
  case "notification-off":closeSheet();send("notificationOff");break;
  case "home-result":go(v==="pass"?"checkPass":v==="missing"?"checkMissing":"checkMismatch");break;
  case "toggle-check":
