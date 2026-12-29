@@ -1,7 +1,7 @@
-<a href="https://null9797.github.io/HaloKids/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/cover.png"><img src="docs/images/tour.webp" width="100%" alt="HaloKids 2.0 儿童平板桌面，应用小屋、休息提醒、离线听题和家长设置"></picture></a>
+<a href="https://null9797.github.io/HaloKids/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/cover.png"><img src="docs/images/tour.webp" width="100%" alt="HaloKids 2.1 儿童平板桌面，应用小屋、休息提醒、离线听题和家长设置"></picture></a>
 
 <p align="center">
-  <a href="https://github.com/Null9797/HaloKids/releases/tag/v2.0.0"><img src="https://img.shields.io/badge/HaloKids-2.0-5262ed" alt="HaloKids 2.0 正式版"></a>
+  <a href="https://github.com/Null9797/HaloKids/releases/tag/v2.1.0"><img src="https://img.shields.io/badge/HaloKids-2.1-5262ed" alt="HaloKids 2.1 正式版"></a>
   <a href="https://github.com/Null9797/HaloKids/stargazers"><img src="https://img.shields.io/github/stars/Null9797/HaloKids?style=flat&amp;label=Stars&amp;color=c78816" alt="GitHub Stars"></a>
   <a href="https://github.com/Null9797/HaloKids/releases"><img src="https://img.shields.io/github/downloads/Null9797/HaloKids/total?label=GitHub%20%E4%B8%8B%E8%BD%BD&amp;color=268655" alt="GitHub 发布附件累计下载量"></a>
   <a href="INSTALL.md"><img src="https://img.shields.io/badge/Android-8.0%2B-0c81a2" alt="Android 8.0 及以上"></a>
@@ -15,14 +15,14 @@
 
 <p align="center">
   <a href="https://null9797.github.io/HaloKids/#download"><img src="docs/images/official.png" width="129" alt="官网下载"></a>
-  <a href="https://github.com/Null9797/HaloKids/releases/tag/v2.0.0"><img src="docs/images/github.png" width="129" alt="GitHub 下载"></a>
+  <a href="https://github.com/Null9797/HaloKids/releases/tag/v2.1.0"><img src="docs/images/github.png" width="129" alt="GitHub 下载"></a>
   <a href="https://pan.quark.cn/s/00ea6ad001fb"><img src="docs/images/quark.png" width="129" alt="夸克网盘"></a>
   <a href="https://pan.baidu.com/s/1gJnFp8iZ-WpVOe9-5sQQaw?pwd=k5wm"><img src="docs/images/baidu.png" width="129" alt="百度网盘"></a>
   <a href="https://pan.xunlei.com/s/VP9uplqbxcbW-Bx0u-u9EOX7A1?pwd=twsv#"><img src="docs/images/xunlei.png" width="129" alt="迅雷网盘"></a>
   <a href="https://drive.uc.cn/s/b8ebce9d7ea34?public=1"><img src="docs/images/uc.png" width="129" alt="UC 网盘"></a>
 </p>
 
-<p align="center"><strong><a href="https://github.com/Null9797/HaloKids/releases/download/v2.0.0/HaloKids-2.0.0.apk">直接下载 APK</a>　·　<a href="https://github.com/Null9797/HaloKids/releases/download/v2.0.0/HaloKids-2.0.0-source.zip">完整源码 ZIP</a>　·　<a href="https://null9797.github.io/HaloKids/HaloKids-2.0-guide.pdf">安装使用教程 PDF</a>　·　<a href="INSTALL.md">在线图文版</a>　·　<a href="https://github.com/Null9797/HaloKids/releases/tag/v2.0.0">2.0 更新说明</a></strong></p>
+<p align="center"><strong><a href="https://github.com/Null9797/HaloKids/releases/download/v2.1.0/HaloKids-2.1.0.apk">直接下载 APK</a>　·　<a href="https://github.com/Null9797/HaloKids/releases/download/v2.1.0/HaloKids-2.1.0-source.zip">完整源码 ZIP</a>　·　<a href="https://null9797.github.io/HaloKids/HaloKids-2.0-guide.pdf">2.0 基础教程 PDF</a>　·　<a href="INSTALL.md">2.1 在线教程</a>　·　<a href="https://github.com/Null9797/HaloKids/releases/tag/v2.1.0">2.1 更新说明</a></strong></p>
 <p align="center"><sub>百度提取码 k5wm　·　迅雷提取码 twsv　·　网盘版本以文件名为准，最新正式版请优先选 GitHub。</sub></p>
 
 ## 一台平板，两种桌面
@@ -40,27 +40,31 @@
   <a href="docs/screenshots/voice.webp"><img src="docs/images/card-voice.webp" width="390" alt="语音提醒，点击看原图"></a>
 </p>
 
-<p align="center"><a href="https://null9797.github.io/HaloKids/#gallery">浏览全部 14 个画面</a>　·　<a href="docs/screenshots/home-portrait.webp">竖屏桌面</a>　·　<a href="docs/screenshots/guardian.webp">家长概览</a>　·　<a href="docs/screenshots/sample.webp">试做题目</a>　·　<a href="docs/screenshots/feedback.webp">反馈与更新</a></p>
+<p align="center"><a href="https://null9797.github.io/HaloKids/#gallery">浏览全部 16 个画面</a>　·　<a href="docs/screenshots/home-portrait.webp">竖屏桌面</a>　·　<a href="docs/screenshots/guardian.webp">家长概览</a>　·　<a href="docs/screenshots/sample.webp">试做题目</a>　·　<a href="docs/screenshots/feedback.webp">反馈与更新</a></p>
 
-画面来自 2.0 正式包的内置界面和 Android 模拟器。示例应用用于展示分组，第三方应用需另行安装。
+上图来自 2.1 安装包的内置界面。示例应用用于展示分组，第三方应用需另行安装。
 
 ## 下载与安装
 
 | 你的平板 | 建议操作 |
 | --- | --- |
-| 第一次安装 | [下载 HaloKids-2.0.0.apk](https://github.com/Null9797/HaloKids/releases/download/v2.0.0/HaloKids-2.0.0.apk)，按系统提示安装。设置六位家长密码，选好允许的应用和时长。无需电脑或 ADB。 |
-| 已安装 1.1 正式版 | 在「家长设置 → 反馈与更新」检查更新，或下载同签名 APK 覆盖安装。 |
-| 已安装 2.0 系列测试版 | 正式版使用版本码 31。请手动覆盖一次，保留原密码和分组，不要先卸载。[签名差异说明](INSTALL.md#从测试版换到正式版) |
+| 第一次安装 | [下载 HaloKids-2.1.0.apk](https://github.com/Null9797/HaloKids/releases/download/v2.1.0/HaloKids-2.1.0.apk)，按系统提示安装，在五步引导里按需授权。设置六位家长密码，选好允许的应用和时长。无需电脑或 ADB。 |
+| 已安装 2.0 或 1.1 正式版 | 在「家长设置 → 反馈与更新」检查更新，或下载同签名 APK 覆盖安装。 |
+| 已安装 2.0 系列测试版 | 2.1 使用版本码 32。同签名可直接覆盖安装，保留密码和分组。[签名差异说明](INSTALL.md#从测试版换到正式版) |
 | 系统列表中没有 HaloKids | 从图标进入。「桌面与恢复 → 检查桌面」可以核对按 Home 的实际去向。[排查方法](INSTALL.md#默认桌面与系统权限) |
 
-[从安装到使用 · 16 页 PDF](https://null9797.github.io/HaloKids/HaloKids-2.0-guide.pdf) · [下载校验值](https://github.com/Null9797/HaloKids/releases/download/v2.0.0/SHA256SUMS.txt) · [网盘链接与提取码](https://null9797.github.io/HaloKids/#mirrors) · [历史版本](https://github.com/Null9797/HaloKids/releases)
+[2.0 基础操作 · 16 页 PDF](https://null9797.github.io/HaloKids/HaloKids-2.0-guide.pdf) · [下载校验值](https://github.com/Null9797/HaloKids/releases/download/v2.1.0/SHA256SUMS.txt) · [网盘链接与提取码](https://null9797.github.io/HaloKids/#mirrors) · [历史版本](https://github.com/Null9797/HaloKids/releases)
 
-## 2.0 有哪些变化
+## 2.1 有哪些变化
 
-- **新的儿童首页和家长设置**。横屏左右分栏，竖屏上下排列，时间卡固定。应用、键盘、答题和弹窗都有按压反馈，启动应用时显示等待状态。
-- **按需开启的答题加时**。设置题量、达标标准和每日奖励次数。家长可试做、换题、听题，不占孩子的次数。答题加时受每日总额度与可用时段约束。
-- **更清晰的权限和休息提示**。可选权限、检查默认桌面、预览休息页。符合条件时，锁屏期间到点会在解锁后尝试补显。
-- **修复操作问题**。修复快速切组漏掉最后一次点击、空组反复跳转、搜索后可能改错应用、权限引导步骤无法跳转等问题。[完整修复清单](docs/releases/v2.0.0.md)
+进入 **家长设置 → 桌面与恢复 → 儿童守护**，可以分别开启防跳过和防误卸载。升级不会自动替家长开启。
+
+- **防跳过**。开启后，从最近任务切到当前计时应用以外的普通应用时，HaloKids 会尝试返回小屋。已暂停的应用需要从小屋重新打开。家长模式下暂停防跳过。
+- **防误卸载**。支持设备管理的平板可由家长确认激活。普通卸载前需先停用，可从儿童守护或系统设置中关闭。
+- **首次权限引导**。五项权限逐一说明，每项都可跳过。中途关闭，重新打开可继续。
+- **流畅度优化**。应用列表没变时，返回小屋只更新时间卡。家长切换设置页时减少重复加载，低内存设备减少部分特效。
+
+[如何开启和验证儿童守护](INSTALL.md#儿童守护) · [查看五步权限引导](docs/screenshots/guide.webp) · [完整更新说明](docs/releases/v2.1.0.md)
 
 ### 4,000 道分龄离线题
 
@@ -75,7 +79,7 @@
 
 ## 使用边界与反馈
 
-应用分组、规则和答题进度保存在设备上。默认桌面、开机首次解锁后的入口和跨应用提醒取决于系统支持与授权。普通安装无法阻止通过最近任务、系统设置等途径离开，也无法保证第三方播放器一定暂停。
+应用分组、规则和答题进度保存在设备上。默认桌面、开机首次解锁后的入口和跨应用提醒取决于系统支持与授权。防跳过只在本机核对窗口标识，不读取屏幕内容。普通安装无法禁用最近任务或系统设置，分屏、后台限制和服务断连可能影响返回，也无法保证第三方播放器一定暂停。
 
 遇到问题可在「家长设置 → 反馈与更新」复制诊断。提交前检查内容，移除家长密码、恢复码、儿童姓名和照片等个人信息。
 
@@ -83,7 +87,7 @@
 
 ## 源码与构建
 
-[浏览 2.0 源码](https://github.com/Null9797/HaloKids/tree/v2.0.0) · [下载源码 ZIP](https://github.com/Null9797/HaloKids/releases/download/v2.0.0/HaloKids-2.0.0-source.zip) · [实现与复测说明](SUNNY-2.0.md)
+[浏览 2.1 源码](https://github.com/Null9797/HaloKids/tree/v2.1.0) · [下载源码 ZIP](https://github.com/Null9797/HaloKids/releases/download/v2.1.0/HaloKids-2.1.0-source.zip) · [2.0 界面实现说明](SUNNY-2.0.md)
 
 使用 JDK 17、Android SDK Platform 36 和项目附带的 Gradle Wrapper。
 
