@@ -33,7 +33,7 @@ internal class UsageAccess(private val context: Context) {
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
-    /** Used at the deadline. Keep just the latest foreground package in memory. */
+    /** Used at a deadline or unlock. Keep just the latest foreground package in memory. */
     fun latestForeground(since: Long): String? {
         if (!granted) return null
         return runCatching {

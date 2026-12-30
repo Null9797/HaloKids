@@ -3,11 +3,14 @@ package studio.halohome.halokids
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.LauncherApps
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Build
+import android.os.Process
 import android.util.LruCache
 import java.security.MessageDigest
 import java.text.Collator
@@ -77,7 +80,9 @@ class Catalog(private val context: Context) {
         val entries =
             list.mapNotNull { info ->
                 val a = info.activityInfo ?: return@mapNotNull null
-                if (a.packageName == context.packageName || !a.exported || !a.enabled)
+                // Query flags 0 already exclude disabled components and respect user overrides.
+                // An alias enabled at runtime can still have enabled=false in the manifest.
+                if (a.packageName == context.packageName || !a.exported)
                     return@mapNotNull null
                 try {
                     val cmp = ComponentName(a.packageName, a.name)
@@ -125,25 +130,66 @@ class Catalog(private val context: Context) {
         assignmentRevision++
     }
 
-    fun launchIntent(key: String): Intent? = if (storedGroup(key) == null) null else verifiedIntent(key)
+    internal fun openParentApp(caller: Context, item: AppItem): LaunchIssue? {
+        if (!Household.adult) return LaunchIssue.NOT_ALLOWED
+        var issue = LaunchIssue.ENTRY
+        val target = verifiedComponent(item.key) { issue = it } ?: return issue
+        return start(caller, target)
+    }
 
-    fun parentIntent(item: AppItem): Intent? = if (Household.adult) verifiedIntent(item.key) else null
+    internal fun childTarget(key: String, onFailure: (LaunchIssue) -> Unit = {}): ComponentName? {
+        if (storedGroup(key) == null) {
+            onFailure(LaunchIssue.NOT_ALLOWED)
+            return null
+        }
+        return verifiedComponent(key, onFailure)
+    }
 
-    private fun verifiedIntent(key: String): Intent? {
-        val component = ComponentName.unflattenFromString(key.substringBefore('|')) ?: return null
-        return try {
-            if (identity(component).key != key) return null
-            val intent =
-                Intent.makeMainActivity(component)
-                    .addFlags(
+    private fun verifiedComponent(key: String, onFailure: (LaunchIssue) -> Unit): ComponentName? {
+        val component = ComponentName.unflattenFromString(key.substringBefore('|'))
+        if (component == null || component.packageName == context.packageName) {
+            onFailure(LaunchIssue.ENTRY)
+            return null
+        }
+        val issue = try {
+            // Use the same live launcher filter as scan(). getActivityInfo alone may still
+            // resolve a component whose MAIN/LAUNCHER filter has been removed by an update.
+            val activity = pm.queryIntentActivities(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                    .setPackage(component.packageName), 0,
+            ).firstOrNull {
+                val info = it.activityInfo
+                info != null && info.exported && info.packageName == component.packageName &&
+                    info.name == component.className
+            }?.activityInfo
+            CatalogLaunch.verify(
+                key, identity(component).key,
+                activity?.let { ComponentName(it.packageName, it.name).flattenToString() },
+                ((activity?.applicationInfo?.flags ?: 0) and ApplicationInfo.FLAG_SUSPENDED) != 0,
+            )
+        } catch (_: PackageManager.NameNotFoundException) {
+            LaunchIssue.ENTRY
+        } catch (_: SecurityException) {
+            LaunchIssue.BLOCKED
+        } catch (_: RuntimeException) {
+            LaunchIssue.FAILED
+        }
+        if (issue != null) onFailure(issue)
+        return component.takeIf { issue == null }
+    }
+
+    internal fun start(caller: Context, target: ComponentName): LaunchIssue? =
+        CatalogLaunch.start(
+            explicit = {
+                caller.startActivity(
+                    Intent.makeMainActivity(target).addFlags(
                         Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
                     )
-            val ai = pm.getActivityInfo(component, 0)
-            if (ai.exported && ai.enabled && ai.applicationInfo.enabled) intent else null
-        } catch (_: PackageManager.NameNotFoundException) {
-            null
-        } catch (_: SecurityException) {
-            null
-        }
-    }
+                )
+            },
+            viaLauncher = {
+                context.getSystemService(LauncherApps::class.java)
+                    .startMainActivity(target, Process.myUserHandle(), null, null)
+            },
+        )
 }

@@ -9,30 +9,37 @@ import studio.halohome.halokids.core.Reading
 internal const val REWARD_RETURN_DELAY = 5_000L
 
 internal fun Family.rewardTarget(reading: Reading): String? =
-    reading.rewardApp?.takeIf { apps.launchIntent(it) != null }
+    reading.rewardApp?.takeIf { apps.childTarget(it) != null }
 
-internal fun Family.openChildApp(context: Context, key: String, receiptId: Long? = null): Reading? {
-    if (Household.adult) return null
-    val intent = apps.launchIntent(key) ?: return null
-    var previous: Book? = null
+internal fun Family.openChildApp(
+    context: Context,
+    key: String,
+    receiptId: Long? = null,
+    onFailure: (LaunchIssue) -> Unit = {},
+): Reading? {
+    if (Household.adult) {
+        onFailure(LaunchIssue.NOT_ALLOWED)
+        return null
+    }
+    val target = apps.childTarget(key, onFailure) ?: return null
+    lateinit var before: Book
     val opened =
         data.transact { fresh ->
-            previous = fresh.book
+            before = fresh.book
             if (receiptId == null) Policy.launch(fresh, key)
             else Policy.resumeReward(fresh, receiptId, key)
         }
-    val before = previous ?: return null
-    if (before.run != null || opened.gate != Gate.RUNNING) return null
-    // A foreground caller may start the timer before the target app takes over.
+    if (before.run != null || opened.gate != Gate.RUNNING) {
+        onFailure(CatalogLaunch.rejected(opened.gate))
+        return null
+    }
+    // Schedule once for both launch paths, before the target moves us to the background.
     restAlerts.schedule(opened)
-    try {
-        context.startActivity(intent)
-    } catch (_: RuntimeException) {
+    val issue = apps.start(context, target)
+    if (issue != null) {
         restAlerts.cancel(dismissPanel = false)
-        data.transact { fresh ->
-            if (fresh.book.run == opened.book.run) before.copy(anchor = fresh.book.anchor)
-            else fresh.book
-        }
+        data.transact { fresh -> CatalogLaunch.rollback(before, opened.book, fresh.book) }
+        onFailure(issue)
         return null
     }
     restAlerts.releasePlayback()

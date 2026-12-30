@@ -577,16 +577,66 @@ internal fun HomeActivity.quizRulesPage() {
     putGuardianCards(fields, reward, 232)
 }
 
+internal fun DesktopGuard.switchStatus(ready: Boolean): String =
+    when {
+        !protectSwitches -> "未开启"
+        Household.adult -> "家长模式 · 已暂停"
+        !ready -> "等待自动返回连接"
+        !armed -> "回到儿童首页后启用"
+        else -> "守护中"
+    }
+
+private fun HomeActivity.switchProtectionDialog() {
+    val enabled = desktop.protectSwitches
+    val ready = desktop.ready
+    val actions = mutableListOf(GlassAction("取消"))
+    if (enabled) {
+        actions += GlassAction("关闭防跳过") { popup ->
+            parent {
+                popup.dismiss()
+                desktop.protectSwitches(false)
+                navigate(Screen.SYSTEM)
+            }
+        }
+    }
+    if (!enabled || !ready) {
+        val action = when {
+            enabled -> "检查连接"
+            ready -> "同意并开启"
+            else -> "同意并去授权"
+        }
+        actions += GlassAction(action, true) { popup ->
+            parent {
+                popup.dismiss()
+                desktop.protectSwitches(true)
+                if (!desktop.ready) openAccessibilitySettings()
+                if (hasGrant()) navigate(Screen.SYSTEM)
+            }
+        }
+    }
+    glassDialog(
+        "防跳过",
+        label(
+            "开启「HaloKids 自动返回」并回到儿童首页后生效。除正在计时的应用外，从最近任务打开受守护应用时，HaloKids 会尝试返回小屋。家长模式下暂停守护。\n\n" +
+                "仅在本机核对应用窗口标识。若已授予使用情况访问权，还会核对前台应用。不读取屏幕内容，不保存切换历史。\n\n" +
+                "系统设置、电话等仍可使用。系统限制或分屏可能影响返回。可随时在这里关闭防跳过。",
+            16, muted,
+        ),
+        actions,
+    )
+}
+
 internal fun HomeActivity.systemPage() {
     val home = isDefaultHome()
     val overlay = restAlerts.permissionStatus
     lastOverlayStatus = overlay
     lastDesktopConnected = desktop.serviceConnected
+    val authorized = desktop.wanted && desktop.authorized
     val guardStatus =
         when {
             !desktop.wanted -> "已关闭"
-            !desktop.authorized -> "待授权"
-            !desktop.serviceConnected -> "已授权 · 服务未连接"
+            !authorized -> "待授权"
+            !lastDesktopConnected -> "已授权 · 服务未连接"
             desktop.armed -> "已开启"
             else -> "回到首页后启用"
         }
@@ -628,6 +678,9 @@ internal fun HomeActivity.systemPage() {
             heading = "系统权限",
         )
     val recovery = mutableListOf<View>(
+            settingRow("防跳过", desktop.switchStatus(authorized && lastDesktopConnected), Mark.SHIELD) {
+                switchProtectionDialog()
+            },
             settingRow("权限引导", mark = Mark.ARROW) { openPermissionGuide() },
             settingRow("预览休息页", "体验示例，不扣时间", Mark.EYE) {
                 if (!restAlerts.overlayAllowed || !restAlerts.previewPage())

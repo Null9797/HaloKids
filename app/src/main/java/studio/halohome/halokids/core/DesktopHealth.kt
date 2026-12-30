@@ -21,8 +21,8 @@ internal object DesktopHealth {
     private const val WINDOW_EVENT_LIFETIME_MS = 4_000L
     private const val RETURN_COOLDOWN_MS = 900L
 
-    fun armed(wanted: Boolean, boot: Int, armedBoot: Int?): Boolean =
-        wanted && armedBoot == boot
+    fun armed(wanted: Boolean, boot: Int, armedBoot: Int?, adult: Boolean = false): Boolean =
+        wanted && !adult && armedBoot == boot
 
     fun fresh(now: Long, heartbeat: Long, sameProcess: Boolean, sameBoot: Boolean): Boolean =
         sameProcess && sameBoot && heartbeat >= 0 && now - heartbeat in 0L..HEARTBEAT_LIFETIME_MS

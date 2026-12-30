@@ -26,6 +26,7 @@ internal fun JSONObject.skyTime(r: Reading) {
             Gate.PAUSED -> r.segment + (b.paused?.used ?: 0)
             else -> if (b.reserve > 0L) b.reserve else rules.session * MINUTE
         }
+    put("dailySeconds", (r.dailyLeft + 999) / 1000)
     put("remaining", (r.dailyLeft + MINUTE - 1) / MINUTE)
     put("seconds", seconds)
     put("fraction", (r.segment.toDouble() / total.coerceAtLeast(1)).coerceIn(0.0, 1.0))

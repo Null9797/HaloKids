@@ -49,4 +49,17 @@ class DesktopHealthTest {
         assertFalse(DesktopHealth.shouldReturn(10_000, 7_400, 9_200))
         assertFalse(DesktopHealth.shouldReturn(10_000, 10_001, 5_000))
     }
+
+    @Test
+    fun parentModeSuspendsButDoesNotEraseThePreviouslyArmedChildProfile() {
+        val previousArm = 21
+        val mode = FamilyMode()
+        assertTrue(DesktopHealth.armed(true, 21, previousArm, mode.active))
+        assertTrue(mode.enter(true, true, true))
+        assertFalse(DesktopHealth.armed(true, 21, previousArm, mode.active))
+        // A newly created process is no longer in parent mode.
+        assertTrue(DesktopHealth.armed(true, 21, previousArm, FamilyMode().active))
+        assertFalse(DesktopHealth.armed(false, 21, previousArm, FamilyMode().active))
+        assertFalse(DesktopHealth.armed(true, 22, previousArm, FamilyMode().active))
+    }
 }

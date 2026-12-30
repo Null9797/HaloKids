@@ -106,8 +106,9 @@ internal class SkyDesk(private val h: HomeActivity, host: FrameLayout, onFailure
         if (guardian) sub = ""
     }
 
-    fun launchFailed() {
-        web.event("sheet", "appGone")
+    fun launchFailed(issue: LaunchIssue) {
+        if (issue == LaunchIssue.ENTRY) web.event("sheet", "appGone")
+        else web.event("error", issue.message)
     }
 
     fun fatal() {
@@ -179,6 +180,9 @@ internal class SkyDesk(private val h: HomeActivity, host: FrameLayout, onFailure
         if (h.screen != Screen.HOME || guardian || Household.adult) return
         val previous = lastReading ?: return
         if (previous.local.toLocalDate() != r.local.toLocalDate() || previous.local.hour != r.local.hour) {
+            show(r)
+        } else if (previous.dailyLeft != r.dailyLeft) {
+            // A focused launcher may be drawn during a task transition, before pause is confirmed.
             show(r)
         } else if (previous.segment != r.segment) {
             // Spending pauses at home. The end of a usage window can still limit the next session.
@@ -262,6 +266,7 @@ internal class SkyDesk(private val h: HomeActivity, host: FrameLayout, onFailure
         // the detailed checks. Never use cached grants to authorize an action.
         if (h.screen == Screen.SYSTEM) {
             d.put("switchProtection", h.desktop.protectSwitches)
+                .put("switchArmed", h.desktop.armed)
                 .put("adminAvailable", removal.supported)
                 .put("adminActive", removal.active)
         }
@@ -493,12 +498,9 @@ internal class SkyDesk(private val h: HomeActivity, host: FrameLayout, onFailure
                         "launch" -> {
                             val item = visibleApps[v] ?: return
                             if (Household.adult) {
-                                val dest = h.catalog.parentIntent(item)
-                                if (
-                                    dest == null || runCatching { h.startActivity(dest) }.isFailure
-                                ) {
-                                    web.event("sheet", "appGone")
-                                    h.retryScan()
+                                h.catalog.openParentApp(h, item)?.let { issue ->
+                                    launchFailed(issue)
+                                    if (issue.refreshCatalog) h.retryScan()
                                 }
                             } else if (h.catalog.group(item) == h.group) h.launch(item)
                         }
@@ -831,13 +833,15 @@ internal class SkyDesk(private val h: HomeActivity, host: FrameLayout, onFailure
             show(h.reading)
             return
         }
-        h.desktop.leaveChildHome()
         // Enabling an already granted notification switch stays in this page.
         if (op == "permission" && v == "0" && j.optBoolean("enable", false) && h.restAlerts.canShow()) {
             h.restAlerts.setEnabled(true)
             show(h.reading)
             return
         }
+        if (op == "permission" && sub in steps && steps.indexOf(sub) != v.toInt()) return
+        val wasArmed = h.desktop.armed
+        h.desktop.leaveChildHome()
         if (guardian) {
             continueAfterUnlock = sub
             h.skyReturningSystem()
@@ -851,14 +855,10 @@ internal class SkyDesk(private val h: HomeActivity, host: FrameLayout, onFailure
                             )
                         }
                         .isSuccess
-                "switchHome" -> {
-                    h.desktop.disable()
-                    h.launchSystemHomeSettings()
-                }
+                "switchHome" -> h.launchSystemHomeSettings().also { if (it) h.desktop.disable() }
                 "homeSettings" -> h.launchSystemHomeSettings()
                 "permission" -> {
                     val access = SetupAccess.entries[v.toInt()]
-                    if (sub in steps && steps.indexOf(sub) != access.ordinal) return
                     // Viewing Android settings is separate from turning reminders on.
                     if (access == SetupAccess.NOTIFICATIONS && j.optBoolean("enable", false)) {
                         notificationPending = true
@@ -870,6 +870,7 @@ internal class SkyDesk(private val h: HomeActivity, host: FrameLayout, onFailure
             }
         pendingOverlayCheck = opened && sub == "guideOverlay" && op == "permission" && v == "4"
         if (!opened) {
+            if (wasArmed) h.desktop.enterChildHome()
             if (guardian) {
                 continueAfterUnlock = ""
                 h.skyCancelledSystem()

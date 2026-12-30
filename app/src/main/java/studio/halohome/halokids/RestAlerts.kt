@@ -17,6 +17,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import studio.halohome.halokids.core.DeadlineCheck
 import studio.halohome.halokids.core.Gate
 import studio.halohome.halokids.core.MINUTE
 import studio.halohome.halokids.core.Reading
@@ -36,7 +37,10 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
             voice.stop()
             playback.release()
         }
+    val showingRest: Boolean get() = panel.showingRest
     private val main = Handler(Looper.getMainLooper())
+    // The process can outlive both the launching Activity and the timer Service.
+    private val deadlineCheck = Runnable { reconcile() }
     private var retryRun: Long? = null
     private var afterUnlock: UnlockHandoff? = null
     private var unlockExpiry = 0L
@@ -89,7 +93,8 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
     }
 
     fun defaultNotificationsIfUnset() {
-        if (!prefs.contains("enabled") && canShow()) setEnabled(true)
+        if (!prefs.contains("enabled") && runCatching { canShow() }.getOrDefault(false))
+            runCatching { setEnabled(true) }
     }
 
     val enabled: Boolean
@@ -147,7 +152,10 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
         val session = reading.book.run ?: return
         val visualAlert =
             overlayAllowed || (enabled && runCatching { canShow() }.getOrDefault(false))
-        if ((!visualAlert && !voice.enabled(VoiceEvent.REST)) || reading.segment <= 0) return
+        if ((!visualAlert && !voice.enabled(VoiceEvent.REST)) || reading.segment <= 0) {
+            discardDeadline()
+            return
+        }
         prefs
             .edit()
             .putLong("run", session.start)
@@ -161,7 +169,13 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
                 Log.w("HaloKidsRest", "Session service request declined: " + e.javaClass.simpleName)
             }
         }
-        val trigger = SystemClock.elapsedRealtime() + reading.segment + 100
+        armDeadline(reading.segment)
+    }
+
+    private fun armDeadline(remaining: Long) {
+        main.removeCallbacks(deadlineCheck)
+        main.postDelayed(deadlineCheck, remaining + 140L)
+        val trigger = SystemClock.elapsedRealtime() + remaining + 100
         // The foreground timer owns the deadline. This ordinary, non-wakeup alarm is a fallback.
         try {
             alarms.set(AlarmManager.ELAPSED_REALTIME, trigger, callback())
@@ -170,19 +184,39 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
         }
     }
 
+    fun reconcile() {
+        val token = pendingRun ?: return
+        if (Household.adult) return
+        val reading = runCatching { Family.get(context).data.transact() }.getOrElse {
+            Log.w("HaloKidsRest", "Cannot reconcile deadline: " + it.javaClass.simpleName)
+            return
+        }
+        when (DeadlineCheck.resolve(token, pendingDeadline, reading)) {
+            DeadlineCheck.REARM -> {
+                // Early delivery must not consume the one-shot alarm for a live segment.
+                val actualEnd = reading.at + reading.segment
+                if (pendingDeadline != actualEnd) prefs.edit().putLong("due", actualEnd).apply()
+                armDeadline(reading.segment)
+            }
+            DeadlineCheck.SHOW -> prompt(reading)
+            DeadlineCheck.STALE -> discardDeadline()
+        }
+    }
+
     fun cancel(dismissPanel: Boolean = true) {
         if (dismissPanel) panel.dismiss()
         discardDeadline()
         stopLiveTimer?.invoke()
-        notifications.cancel(ID)
+        runCatching { notifications.cancel(ID) }
     }
 
     private fun discardDeadline() {
+        main.removeCallbacks(deadlineCheck)
         clearUnlock()
         retryRun = null
         if (prefs.contains("run")) {
             prefs.edit().remove("run").remove("due").remove("launch_wall").apply()
-            alarms.cancel(callback())
+            runCatching { alarms.cancel(callback()) }
         }
     }
 
@@ -285,10 +319,11 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
         }
     }
 
-    private fun showRestPanel(reading: Reading) =
+    private fun showRestPanel(reading: Reading, onLocked: () -> Unit = {}) =
         runCatching {
                 panel.show(
                     reading,
+                    onLocked = onLocked,
                     onFullRestVisible = {
                         val visible =
                             runCatching { Family.get(context).data.transact() }.getOrNull()
@@ -304,25 +339,17 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
 
     fun prompt(reading: Reading, retry: Boolean = false) {
         if (Household.adult) return
-        val time = prefs.getLong("due", Long.MAX_VALUE)
-        if (
-            !prefs.contains("run") ||
-                reading.at < time ||
-                reading.book.run != null ||
-                (reading.gate != Gate.REST &&
-                    reading.gate != Gate.CLOSED &&
-                    reading.gate != Gate.DAILY)
-        )
-            return
         val launchedAt = pendingRun ?: return
+        val time = pendingDeadline
+        if (DeadlineCheck.resolve(launchedAt, time, reading) != DeadlineCheck.SHOW) return
         if (!retry && retryRun == launchedAt) return
         val wantsPanel = overlayAllowed
-        if (!retry && wantsPanel && !panel.displayUnlocked()) {
+        if (wantsPanel && !panel.displayUnlocked()) {
             val claim = UnlockHandoff.claim(launchedAt, time, reading)
             val since = prefs.getLong("launch_wall", launchedAt)
             discardDeadline()
             if (claim != null) waitForUnlock(claim, reading.at, since)
-            postNotice(reading)
+            if (!retry) postNotice(reading)
             return
         }
         val app = reading.book.sessionApp
@@ -334,7 +361,16 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
                     app to reading.book.restUntil
                 else null
         }
-        val shown = wantsPanel && showRestPanel(reading)
+        val claim = UnlockHandoff.claim(launchedAt, time, reading)
+        val since = prefs.getLong("launch_wall", launchedAt)
+        val shown = wantsPanel && showRestPanel(reading) {
+            // The device may lock just after the overlay was added, before the Activity appears.
+            if (claim != null && pendingRun == null && !Household.adult) {
+                val now = runCatching { Family.get(context).data.transact() }.getOrNull()
+                if (now != null && now.book.restUntil == reading.book.restUntil && now.book.challenge == null)
+                    waitForUnlock(claim, now.at, since)
+            }
+        }
         // At a real deadline the timer service may still be foreground, including on Android 15.
         if (shown) pausePlayback(reading)
         if (!retry && (!shown || !reading.canChallenge) && panel.displayUnlocked())
@@ -356,6 +392,12 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
     }
 
     private fun postNotice(reading: Reading) {
+        runCatching { notifyRest(reading) }.onFailure {
+            Log.w("HaloKidsRest", "Notification unavailable: " + it.javaClass.simpleName)
+        }
+    }
+
+    private fun notifyRest(reading: Reading) {
         if (!enabled || !canShow()) return
         val caption =
             when (reading.gate) {
@@ -396,8 +438,7 @@ internal class RestAlerts(private val context: Context, private val usageAccess:
 class RestAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         runCatching {
-            val family = Family.get(context)
-            family.restAlerts.prompt(family.data.transact())
+            Family.get(context).restAlerts.reconcile()
         }
     }
 }

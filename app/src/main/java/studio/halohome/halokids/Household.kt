@@ -50,7 +50,7 @@ internal object Household {
             return false
         f.data.transact(Policy::pause)
         f.reminderEpoch++
-        f.desktop.leaveChildHome()
+        // The in-memory mode suspends the guard. Keep the child's persisted arm for process death.
         f.restAlerts.stopVoice()
         f.restAlerts.cancel()
         f.restAlerts.releasePlayback()

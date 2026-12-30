@@ -82,6 +82,7 @@ function draw(keep=false,keepRail=false){
  if(keep && scrolls.some(Boolean))app.querySelectorAll(".scroll").forEach((n,i)=>{if(scrolls[i])n.scrollTop=scrolls[i]});
  const head=app.querySelector(".question-title h2");
  if(head && head.textContent.length>15)head.classList.add("long");
+ if(model.dailySeconds%60)app.querySelector(".daily-value")?.classList.add("precise");
  if(model.remaining>=1000)app.querySelector(".daily-value")?.classList.add("wide");
  if((current==="apps"&&model.filter) || (current==="adult"&&model.search))markSearch();
  if(!opened || opened==="assign")renderOverlay(false);
@@ -159,7 +160,8 @@ function updateClock(){
  dial.querySelector(".clock-kind").innerHTML=glyph(paused?"pause":"timer")+"本段可用";
  setArc(model.fraction);
  const daily=dial.querySelector(".daily-value");
- daily.firstChild.nodeValue=String(model.remaining);
+ daily.innerHTML=dailyBalance();
+ daily.classList.toggle("precise",!!(model.dailySeconds%60));
  daily.classList.toggle("wide",model.remaining>=1000);
  const meter=dial.querySelector(".time-balance .meter"),percent=Math.round(100*model.dayFraction);
  meter.setAttribute("aria-valuenow",String(percent));

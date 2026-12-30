@@ -110,7 +110,7 @@ Object.assign(sheets, {
   childProtection: information("儿童守护","shield",() =>
     stack([
       row("防跳过",{icon:"exchange",tone:"sky",sheet:"switchGuard",
-        value:!model.switchProtection?"未开启":model.isAdult?"家长模式":model.grants[2]?"已开启":"待连接",
+        value:!model.switchProtection?"未开启":model.isAdult?"家长模式":!model.grants[2]?"待连接":model.switchArmed?"守护中":"回到首页生效",
         detail:"从最近任务打开其他应用时，尝试返回小屋"}),
       row("防误卸载",{icon:"lock",tone:"mint",sheet:"removalGuard",
         value:model.adminActive?"已激活":model.adminAvailable?"未开启":"系统不支持",
@@ -119,7 +119,7 @@ Object.assign(sheets, {
     ()=>ok("完成")),
   switchGuard: information("防跳过","exchange",() =>
     sheetBody("回到儿童首页后，只允许继续使用从小屋打开、正在计时的应用。从最近任务进入其他受守护应用时，尝试回到 HaloKids。") +
-    note("需启用「HaloKids 自动返回」。仅在本机核对可启动应用的窗口标识，不读取屏幕内容，不保存使用记录。系统限制或分屏可能影响返回。"),
+    note("需启用「HaloKids 自动返回」。如已允许使用情况访问，守护时还会定期核对近期的前台切换。仅在本机判断，不读取屏幕内容或保存使用记录。分屏或系统限制可能影响返回。"),
     ()=>cancel()+(model.switchProtection?btn("关闭防跳过",{action:"protect",value:"switchOff"}):"")+
       (!model.switchProtection?ok(model.grants[2]?"同意并开启":"同意并去授权","protect","switchOn"):
         !model.grants[2]?ok("检查连接","protect","switchOn"):"")),
@@ -278,7 +278,7 @@ sheets.adultInfo=information("家长模式","person",()=>stack([
 sheets.childPreview=information("儿童桌面预览","kids",()=>stack(["learn","story","play"].map(g=>row(groupInfo[g][0],{icon:groupInfo[g][1],tone:groupInfo[g][2],value:(model.counts?.[g]??model.assignments.filter(item=>item===g).length)+" 个应用"})))+note("回到儿童模式后，儿童分组、使用限额和提醒会立即生效。"),()=>cancel("关闭")+ok("切回儿童模式","lock-now",null,"kids"));
 Object.assign(sheets,{
   quitChallenge: information("先休息一会儿？","cup",()=>sheetBody("现在结束会收起本轮挑战，这次休息不能再开始新的一轮。"),()=>btn("结束本轮挑战",{action:"end-challenge"})+ok("继续答题","close-sheet",null,"play")),
-  appGone:information("暂时打不开这个应用","folder",()=>sheetBody("它可能已经移除。试试别的应用，或请家长重新查看应用分组。"),()=>ok("回到小屋","close-sheet",null,"home")),
+  appGone:information("应用入口有变化","folder",()=>sheetBody("应用可能更新、停用或已移除。请家长重新查看「应用与分组」。"),()=>ok("回到小屋","close-sheet",null,"home")),
   relock:information("家长设置已锁定","lock",()=>sheetBody("已离开设置或超过 3 分钟。再次验证后才能修改家庭规则。"),()=>btn("回到儿童桌面",{action:"lock-now"})+ok("重新验证","close-sheet",null,"lock")),
   lostDownload:information("更新包校验失败","shield",()=>sheetBody("下载的安装包未通过校验，已停止安装。原有设置不受影响。")+note("请重新下载或稍后再试。","warm"),()=>cancel("稍后")+ok("重新下载","download-update",null,"download")),
   noBrowser:information("无法打开反馈页面","external",()=>sheetBody("这台平板没有可用的浏览器。可以复制地址，在其他设备上提交问题。")+readout("GitHub 反馈地址","https://github.com/Null9797/HaloKids/issues/new/choose"),()=>cancel()+ok("复制地址","copy","link","copy")),

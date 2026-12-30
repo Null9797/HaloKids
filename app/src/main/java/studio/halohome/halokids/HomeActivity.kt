@@ -185,8 +185,26 @@ open class HomeActivity : Activity() {
         if (r != null) runCatching { restAlerts.prompt(r) }
     }
 
+    // An outgoing task can keep (or momentarily regain) focus during a cold start.
+    // Never cancel a live session just because Android hasn't completed the transition yet.
+    private var returnCandidate: FocusedReturn? = null
+    private val confirmReturn = Runnable {
+        if (active && hasWindowFocus() && unlockedDisplay()) completeVisibleReturn(confirmed = true)
+        else cancelReturnConfirmation()
+    }
     private val checkLaunch = Runnable {
-        if (active && leavingForApp && hasWindowFocus()) completeVisibleReturn()
+        if (active && leavingForApp && !waitingForVisibleReturn && reminderEpoch == family.reminderEpoch) {
+            waitingForVisibleReturn = true
+            if (hasWindowFocus() && unlockedDisplay()) {
+                completeVisibleReturn(confirmed = true)
+                if (screen == Screen.HOME) tell("系统没有切换到应用，计时已暂停，请再试一次。")
+            }
+        }
+    }
+
+    private fun cancelReturnConfirmation() {
+        handler.removeCallbacks(confirmReturn)
+        returnCandidate = null
     }
 
     private fun greet() {
@@ -479,12 +497,24 @@ open class HomeActivity : Activity() {
         if (!Household.adult && screen in childScreens) desktop.enterChildHome()
     }
 
-    private fun completeVisibleReturn() {
+    private fun completeVisibleReturn(confirmed: Boolean = false) {
         if (
             guardian || !active || !hasWindowFocus() || !unlockedDisplay() || screen == Screen.ERROR
         )
             return
-        if (waitingForVisibleReturn || leavingForApp) {
+        if (leavingForApp && !waitingForVisibleReturn) return
+        if (waitingForVisibleReturn) {
+            if (!confirmed) {
+                if (returnCandidate != null) return
+                val snapshot = runCatching { family.data.transact() }.getOrElse { fatal(); return }
+                returnCandidate = FocusedReturn.capture(snapshot)
+                if (returnCandidate != null) {
+                    handler.postDelayed(confirmReturn, FocusedReturn.SETTLE_MS)
+                    return
+                }
+            }
+            val candidate = returnCandidate
+            cancelReturnConfirmation()
             waitingForVisibleReturn = false
             leavingForApp = false
             family.reminderEpoch++
@@ -492,7 +522,11 @@ open class HomeActivity : Activity() {
             handler.removeCallbacks(restReminder)
             handler.removeCallbacks(warningReminder)
             guarded {
-                val fresh = family.data.transact(Policy::pause)
+                val fresh = family.data.transact { now ->
+                    candidate?.pause(now) ?: Policy.pause(now)
+                }
+                // A second launcher task may already have opened a new timed app.
+                if (fresh.book.run != null) return@guarded
                 // Keep playback paused during the handoff from the foreground timer or the overlay.
                 if (!Household.adult) restAlerts.pausePlayback(fresh)
                 restAlerts.cancel()
@@ -535,6 +569,7 @@ open class HomeActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) cancelReturnConfirmation()
         if (hasFocus && ::family.isInitialized) {
             if (guardian) restAlerts.guardianVisible()
             else completeVisibleReturn()
@@ -557,6 +592,7 @@ open class HomeActivity : Activity() {
             }
         }
         handler.removeCallbacks(checkLaunch)
+        cancelReturnConfirmation()
         if (!leavingForApp) voice.stop()
         if (screen == Screen.REST && ::family.isInitialized) restAlerts.stopVoice()
         grantUntil = 0
@@ -711,6 +747,8 @@ open class HomeActivity : Activity() {
 
     internal fun openGuardian(quickTime: Boolean = false, update: Boolean = false, mode:Boolean=false) {
         if (guardian || openingGuardian) return
+        // A deliberate tap during the brief Recents transition is a real return too.
+        if (waitingForVisibleReturn) completeVisibleReturn(confirmed = true)
         openingGuardian = true
         try {
             startActivity(
@@ -781,9 +819,11 @@ open class HomeActivity : Activity() {
         }
 
     private fun openParentSystemSetting(unavailable: String, open: () -> Boolean) = parent {
+        val wasArmed = desktop.armed
         desktop.leaveChildHome()
         returnToRestSettings = true
         if (!open()) {
+            if (wasArmed) desktop.enterChildHome()
             returnToRestSettings = false
             tell(unavailable)
         }
@@ -1306,15 +1346,19 @@ open class HomeActivity : Activity() {
     }
 
     internal fun launch(item: AppItem) = guarded {
-        if (leavingForApp) return@guarded
-        if (!launchSession(item.key)) {
-            if(sky!=null)sky?.launchFailed() else tell("无法打开这个应用，请家长检查应用和当前使用额度。")
-            retryScan()
-        }
+        if (leavingForApp && !waitingForVisibleReturn) return@guarded
+        if (!hasWindowFocus() || !active || !unlockedDisplay()) return@guarded
+        if (waitingForVisibleReturn) completeVisibleReturn(confirmed = true)
+        if (screen == Screen.HOME) launchSession(item.key)
     }
 
     private fun launchSession(key: String, receiptId: Long? = null): Boolean {
-        val next = family.openChildApp(this, key, receiptId)
+        val next = family.openChildApp(this, key, receiptId) { issue ->
+            if (receiptId == null) {
+                sky?.launchFailed(issue) ?: tell(issue.message)
+                if (issue.refreshCatalog) retryScan() else sync(true)
+            }
+        }
         if (next == null) {
             if (receiptId != null) tell("未能返回原应用，可以从首页重新选择。")
             return false
@@ -1326,7 +1370,7 @@ open class HomeActivity : Activity() {
         if (voice.enabled(VoiceEvent.SOON) && next.segment > MINUTE + 5000L)
             handler.postDelayed(warningReminder, next.segment - MINUTE + 120L)
         handler.postDelayed(restReminder, next.segment + 160L)
-        handler.postDelayed(checkLaunch, 900L)
+        handler.postDelayed(checkLaunch, 4_000L)
         tell("本段还可用 " + lengthText(next.segment))
         return true
     }
@@ -1395,8 +1439,8 @@ open class HomeActivity : Activity() {
     }
 
     internal fun switchSystemHome() = parent {
-        desktop.disable()
-        systemHomes()
+        if (launchSystemHomeSettings()) desktop.disable()
+        else tell("系统未提供桌面选择页，已保留原有守护设置。")
     }
 
     internal fun enableDesktopReturn() = parent {

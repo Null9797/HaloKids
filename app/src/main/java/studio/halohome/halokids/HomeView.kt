@@ -24,7 +24,6 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import studio.halohome.halokids.core.Gate
 import studio.halohome.halokids.core.Group
-import studio.halohome.halokids.core.MINUTE
 import studio.halohome.halokids.core.Reading
 import studio.halohome.halokids.core.minuteProgress
 
@@ -179,7 +178,7 @@ private fun HomeActivity.timeWidget(
     val caption = label("", if (compact) 13 else 15, muted)
     val total = label("", totalSize, ink, true).numerals().apply {
         maxLines = 1
-        if (landscape) fitLandscapeNumber(totalSize, 16)
+        fitLandscapeNumber(totalSize, 14)
     }
     val bar = BalanceBar(this)
     val session = col().apply {
@@ -278,7 +277,7 @@ private fun HomeActivity.timeWidget(
             state.book.reserve > 0 -> "加时已备好，打开应用就开始。"
             else -> "打开允许的应用开始计时。"
         })
-        val daily = if (state.dailyLeft >= MINUTE) (state.dailyLeft / MINUTE).toString() + " 分钟" else lengthText(state.dailyLeft)
+        val daily = lengthText(state.dailyLeft)
         total.showDuration(daily, if (landscape) .6f else .55f)
         val dailyDescription = "今日剩余 " + lengthText(state.dailyLeft)
         if (total.contentDescription != dailyDescription) total.contentDescription = dailyDescription

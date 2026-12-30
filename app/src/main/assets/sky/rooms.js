@@ -31,12 +31,19 @@ function shelfContent(list){
  return `<div class="empty-state">${gem("folder","lilac")}<h2>${groupInfo[model.group][0]}组暂时是空的</h2>
           <p>可以先去其他分组看看。</p>${btn("去"+label,{style:"soft",icon,action:"group",value:next})}</div>`;
 }
+// The child sees sub-minute usage immediately, including a quick return via Home.
+function dailyBalance(){
+ const seconds=Math.max(0,model.dailySeconds ?? model.remaining*60);
+ const m=Math.floor(seconds/60),s=seconds%60;
+ if(!s)return m+"<small>分钟</small>";
+ if(!m)return s+"<small>秒</small>";
+ return m+"<small>分</small>"+digit(s)+"<small>秒</small>";
+}
 function childHome(page){
  const list=shelfItems();
  const paused=page==="paused", reward=model.quizWon;
 
  const duration=bigDuration(Math.floor(model.seconds/60),model.seconds%60);
- const remaining=model.remaining;
  const percent=Math.round(100*model.dayFraction);
  const hint=paused?"已暂停 · 打开应用继续":reward?"挑战奖励 · 打开应用开始计时":"打开应用后开始计时";
  return topBar(parentActions())+`<main class="home-content">
@@ -52,7 +59,7 @@ function childHome(page){
          ${illustration("0 0 320 320",twinkle(57,208,10,"#ffd054")+twinkle(233,234,8,"#ffd054")+twinkle(247,211,4,"#fff")+twinkle(68,234,4,"#fff"),"spark-dial")}
       </div>
       <div class="time-balance">
-        <div class="time-line"><span class="daily-label">${glyph("calendar")}今日剩余</span><strong class="daily-value">${remaining}<small>分钟</small></strong></div>
+        <div class="time-line"><span class="daily-label">${glyph("calendar")}今日剩余</span><strong class="daily-value">${dailyBalance()}</strong></div>
         ${meter(percent,"今日剩余时间")}
         <p>${esc(hint)}</p>
       </div>
@@ -208,7 +215,8 @@ function systemSettings(){
     row("密码恢复码",{icon:"key",tone:"peach",value:model.recoveryEnabled?"已启用":"可选",sheet:model.recoveryEnabled?"recoveryManage":"recoveryNew"}),
     row("电脑辅助检查",{icon:"computer",tone:"sky",value:"高级",page:"advanced"})
  ]))}
- </div>${note(model.grants[4]?"到点将尝试在其他应用上方显示休息页，实际效果取决于设备。":"需要在其他应用上方显示休息页时，请允许上层显示权限。","", "layers")}`;
+ </div>${note((model.grants[4]?"到点尝试显示休息页。":"跨应用显示休息页需要上层显示权限。")+
+ (!model.switchProtection?"防跳过未开启，可在「儿童守护」里设置。":model.isAdult?"家长模式已暂停防跳过。":!model.grants[2]?"防跳过需连接无障碍自动返回。":!model.grants[3]?"允许使用情况访问可辅助防跳过。":!model.switchArmed?"回到儿童首页后开始守护。":"防跳过已开启，系统限制可能影响效果。"),"", "layers")}`;
 }
 function timeSettings(){
  const a=model.from.split(":").map(Number),b=model.to.split(":").map(Number),pct=x=>(60*x[0]+x[1])/14.4;
@@ -244,7 +252,7 @@ function healthPage(page){
  const selected=model.permissionsSelected.map((v,i)=>v?i:-1).filter(i=>i!==-1);
  if(page==="permissionPlan"){
  return `${banner(gem("shield","mint"),"先选择，再逐项确认","只申请勾选的项目。随时可以跳过，系统设置中可以撤销。",stateBadge("选中 "+selected.length+" 项"))}
- <section class="surface panel access-list">${stack(permissions.map((item,i)=>row(item.title,{icon:item.icon,tone:item.tone,checked:model.permissionsSelected[i],detail:["在其他应用里收到休息通知","按 Home 键回到 HaloKids","默认识别桌面。防跳过另行启用，不读取屏幕内容","核对到点时的前台应用，只在本机判断","到点时尝试在应用上方显示休息页"][i],value:model.grants[i]?"已允许":"",action:"pick-access",parameter:i})))}</section>
+ <section class="surface panel access-list">${stack(permissions.map((item,i)=>row(item.title,{icon:item.icon,tone:item.tone,checked:model.permissionsSelected[i],detail:["在其他应用里收到休息通知","按 Home 键回到 HaloKids","默认识别桌面。防跳过另行启用，不读取屏幕内容","到点及开启防跳过时在本机核对前台应用","到点时尝试在应用上方显示休息页"][i],value:model.grants[i]?"已允许":"",action:"pick-access",parameter:i})))}</section>
  <div class="plan-foot">${btn("查看授权说明",{icon:"info",sheet:"privacy",style:"plain"})}${btn("开始设置",{style:"primary",icon:"arrow",sheet:"consent",disabled:!selected.length})}</div>`;
  }
  if(page==="advanced"||page==="advancedResult"){

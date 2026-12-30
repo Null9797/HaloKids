@@ -92,7 +92,9 @@ internal fun HomeActivity.diagnostics(
     actual: Boolean? = resolvesToHaloHome(),
     granted: (SetupAccess) -> Boolean = permissions::granted,
 ): String {
-    fun status(access: SetupAccess) = if (granted(access)) "已开启" else "未开启"
+    fun flag(on: Boolean) = if (on) "已开启" else "未开启"
+    fun status(access: SetupAccess) = flag(granted(access))
+    val ready = granted(SetupAccess.ACCESSIBILITY)
     return listOf(
         "HaloKids " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")",
         "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")",
@@ -110,7 +112,11 @@ internal fun HomeActivity.diagnostics(
             null -> "不可查询"
         },
         "通知权限：" + status(SetupAccess.NOTIFICATIONS),
-        "无障碍自动返回：" + status(SetupAccess.ACCESSIBILITY),
+        "跨应用休息通知开关：" + flag(restAlerts.enabled),
+        "无障碍自动返回：" + flag(ready),
+        "自动返回服务连接：" + if (desktop.serviceConnected) "已连接" else "未连接",
+        "防跳过开关：" + flag(desktop.protectSwitches),
+        "防跳过状态：" + desktop.switchStatus(ready),
         "使用情况访问权：" + status(SetupAccess.USAGE),
         "上层显示：" + status(SetupAccess.OVERLAY),
         "到点行为：" + restAlerts.panelStatus,

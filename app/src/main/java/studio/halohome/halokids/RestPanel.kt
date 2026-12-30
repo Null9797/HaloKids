@@ -22,12 +22,19 @@ import studio.halohome.halokids.core.Reading
 internal class RestPanel(private val app: Context, private val stopVoice: () -> Unit) {
     private val handler = Handler(Looper.getMainLooper())
     private var attached: Pair<WindowManager, FullRestView>? = null
+    private var previewing = false
+    val showingRest get() = !previewing && attached?.second?.isShown == true
+    private var onScreenLocked: (() -> Unit)? = null
     private val end = Runnable(::close)
     private var clockUpdate: Runnable? = null
     private var openingGuardian = false
     private val guardianLaunchWait = Runnable { openingGuardian = false }
     private val screenOff = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = close()
+        override fun onReceive(context: Context, intent: Intent) {
+            val afterClose = onScreenLocked
+            close()
+            afterClose?.invoke()
+        }
     }
 
     fun displayUnlocked() =
@@ -39,6 +46,7 @@ internal class RestPanel(private val app: Context, private val stopVoice: () -> 
         reading: Reading,
         preview: Boolean = false,
         onFullRestVisible: () -> Unit = {},
+        onLocked: () -> Unit = {},
         onPreviewSeen: () -> Unit = {},
     ): Boolean {
         if (!displayUnlocked()) return false
@@ -79,6 +87,8 @@ internal class RestPanel(private val app: Context, private val stopVoice: () -> 
         }
         return try {
             manager.addView(panel, params)
+            previewing = preview
+            onScreenLocked = if (preview) null else onLocked
             attached = manager to panel
             panel.requestApplyInsets()
             val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
@@ -101,14 +111,31 @@ internal class RestPanel(private val app: Context, private val stopVoice: () -> 
             clockUpdate = tick
             handler.postDelayed(tick, 1000)
             if (preview) handler.postDelayed(end, 30_000L)
-            if (!preview) panel.postOnAnimation {
-                if (attached?.second === panel && panel.isShown && displayUnlocked()) {
-                    openRestPage()
-                    if (reading.canChallenge) handler.postDelayed({
-                        if (attached?.second === panel && panel.showingRestPage && displayUnlocked())
-                            onFullRestVisible()
-                    }, 900L)
+            if (!preview) {
+                // addView may succeed before the system makes the overlay visible. Do not lose
+                // the only handoff just because its first animation frame was early.
+                val handoff = object : Runnable {
+                    private var attempts = 0
+                    override fun run() {
+                        if (attached?.second !== panel || openingGuardian || Household.adult) return
+                        if (!displayUnlocked()) {
+                            val afterClose = onScreenLocked
+                            close()
+                            afterClose?.invoke()
+                            return
+                        }
+                        if ((!panel.isShown || panel.windowVisibility != View.VISIBLE) && ++attempts < 4) {
+                            handler.postDelayed(this, 140L)
+                            return
+                        }
+                        openRestPage()
+                        if (reading.canChallenge) handler.postDelayed({
+                            if (attached?.second === panel && panel.showingRestPage && displayUnlocked())
+                                onFullRestVisible()
+                        }, 900L)
+                    }
                 }
+                handler.postDelayed(handoff, 80L)
             }
             true
         } catch (e: RuntimeException) {
@@ -170,6 +197,7 @@ internal class RestPanel(private val app: Context, private val stopVoice: () -> 
         clockUpdate?.let(handler::removeCallbacks)
         clockUpdate = null
         openingGuardian = false
+        onScreenLocked = null
         val (manager, panel) = attached ?: return
         attached = null
         runCatching { app.unregisterReceiver(screenOff) }

@@ -177,3 +177,7 @@ button{touch-action:manipulation}
 .device .modal[data-sheet="sample"] .number-answer{font-size:var(--f34)}
 .device .assignment-desktop.filtered-out>*{display:none}
 .device .assignment-desktop.filtered-out:after{content:"请先找到要分组的应用";display:block;padding:14px;text-align:center;color:#45627c}
+
+.device .time-line .daily-value{font-variant-numeric:tabular-nums}
+.device .time-line .daily-value small:not(:last-child){margin-right:4px}
+.device .time-line .daily-value:not(.wide).precise{font-size:var(--f22)}

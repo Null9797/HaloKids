@@ -98,6 +98,7 @@ internal class FullRestView(
             },::applyEdit)
         }
     }
+    private var awaitingShelf = false
     private var returnReceipt: Long? = null
     private val returnToApp = Runnable {
         val id = returnReceipt ?: return@Runnable
@@ -189,7 +190,8 @@ internal class FullRestView(
             current.book.receipt == null &&
                 current.gate !in setOf(Gate.REST, Gate.DAILY, Gate.CLOSED)
         ) {
-            close()
+            if (preview || current.gate == Gate.RUNNING || Household.adult) close()
+            else returnToShelf()
         } else if (
             before.gate != current.gate ||
                 before.canChallenge != current.canChallenge ||
@@ -222,12 +224,42 @@ internal class FullRestView(
             removeCallbacks(returnToApp)
         }
         if (resultWasVisible && current.book.receipt == null && current.gate != Gate.REST) {
-            if (!preview) openApp()
-            close()
+            if (preview) close() else returnToShelf()
         } else render()
     }
 
+    // A background start can be declined without throwing. Hand off to the real shelf once,
+    // and let HomeActivity dismiss us on focus. Never silently resume the underlying app.
+    private fun returnToShelf() {
+        if (awaitingShelf) return
+        awaitingShelf = true
+        removeCallbacks(returnToApp)
+        returnReceipt = null
+        voice.stop()
+        sky?.dispose()
+        sky = null
+        body.removeAllViews()
+        rest = null
+        getChildAt(0).visibility = VISIBLE
+        val card = context.panel(white, 26, 24).apply {
+            gravity = Gravity.CENTER
+            put(context.label("回到应用小屋", 26, ink, true), WRAP)
+            gap(12)
+            put(context.label("请从小屋打开应用，继续计时。", 17, muted), WRAP)
+            gap(18)
+            put(context.button("回到小屋", purple, Mark.HOME) { openApp() }, FILL, 58)
+            gap(10)
+            put(context.label("若没有跳转，请按主页键或从 HaloKids 图标进入。", 14, muted), WRAP)
+        }
+        body.addView(card, FrameLayout.LayoutParams(minOf(body.width, context.dp(440)), WRAP, Gravity.CENTER))
+        if (isShown && Household.unlocked(context)) openApp()
+    }
+
     private fun render() {
+        if (awaitingShelf) {
+            if (current.gate == Gate.READY || current.gate == Gate.PAUSED) return
+            awaitingShelf = false
+        }
         if (body.width <= 0 || body.height <= 0) return
         if(sky!=null){skyState();return}
         body.removeAllViews()

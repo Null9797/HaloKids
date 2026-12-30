@@ -15,7 +15,7 @@ internal enum class SetupAccess(val title: String, val explanation: String, val 
     NOTIFICATIONS("通知权限", "在其他应用里显示到点提醒，也可以从通知回到休息页。", Mark.INFO),
     HOME("默认桌面", "按系统 Home 键可直接回到 HaloKids。由平板系统提供可选择的桌面。", Mark.HOME),
     ACCESSIBILITY("无障碍自动返回", "孩子误入系统桌面时尝试返回 HaloKids。防跳过需另行开启，仅在本机核对应用标识，不读取屏幕内容。", Mark.SHIELD),
-    USAGE("使用情况访问权", "到点时核对是否仍在刚才打开的应用。只比较前台应用，结果在本机使用。", Mark.CLOCK),
+    USAGE("使用情况访问权", "到点时核对前台应用。另开防跳过后，还会在本机复核最近任务切换，不保存使用记录。", Mark.CLOCK),
     OVERLAY("上层显示权限", "允许后，到点可在当前应用上显示休息页和答题入口。是否能跨应用显示由平板系统决定。", Mark.GRID),
 }
 
@@ -59,8 +59,8 @@ internal class HaloPermissions(
         }
 
     fun applyRecommendation() {
-        if (rest.overlayAllowed)
-            rest.defaultNotificationsIfUnset()
+        // Notification-only tablets also need a countdown. Never override a parent's opt-out.
+        rest.defaultNotificationsIfUnset()
     }
 
     fun openSettings(activity: Activity, access: SetupAccess): Boolean {

@@ -65,6 +65,10 @@ async function interaction(browser,viewport,reducedMotion){
    atPage("paused",2,{seconds:854,remaining:33,fraction:.71,dayFraction:.55,lightEffects:true});
    check(get(".time-arc")===arc && get(".tile-grid")===grid && get(".clock-text h2").textContent==="14:14" &&
          get(".daily-value").textContent==="33分钟" && get(".time-balance p").textContent.includes("暂停"),"pause patch");
+   atPage("paused",2,{seconds:849,remaining:33,dailySeconds:1975,fraction:.70,dayFraction:.548});
+   check(get(".daily-value").textContent==="32分55秒" && get(".clock-text h2").textContent==="14:09","exact short use");
+   atPage("paused",2,{seconds:7,remaining:1,dailySeconds:7,fraction:.01,dayFraction:.001});
+   check(get(".daily-value").textContent==="7秒","last minute");
    atPage("home",3);
    check(get(".time-arc")===arc && get(".tile-grid")===grid && !get(".time-balance p").textContent.includes("暂停"),"home patch");
    for(const group of ["learn","story"]){
@@ -130,6 +134,11 @@ async function interaction(browser,viewport,reducedMotion){
    check(panel===get(".guardian-body"),"reuse unchanged page");
    atPage("system",62,{grants:[false,false,false,false,false]});
    check(panel!==get(".guardian-body"),"refresh changed permission status");
+   check(app.textContent.includes("防跳过未开启"),"opt-in is distinct from permissions");
+   atPage("system",62,{switchProtection:true,switchArmed:true,grants:[true,true,true,false,true]});
+   check(app.textContent.includes("辅助防跳过"),"mention optional foreground confirmation");
+   atPage("system",62,{switchProtection:true,switchArmed:false});
+   check(app.textContent.includes("回到儿童首页后开始守护"),"not yet armed");
    atPage("guide",63,{configured:false,grants:[false,false,false,false,false]});
    get('.guide-copy [data-page="welcome"]').click();
    check(eventsSent.at(-1).op==="finishGuide","first run can skip");

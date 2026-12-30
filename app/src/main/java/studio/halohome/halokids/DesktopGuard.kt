@@ -2,7 +2,8 @@ package studio.halohome.halokids
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
-import android.app.KeyguardManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -13,13 +14,14 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import java.util.UUID
+import java.util.concurrent.Executors
 import studio.halohome.halokids.core.DesktopHealth
+import studio.halohome.halokids.core.RecentSwitch
 import studio.halohome.halokids.core.SwitchPolicy
 
 internal class DesktopGuard(context: Context) {
@@ -39,8 +41,8 @@ internal class DesktopGuard(context: Context) {
     }
 
     val armed: Boolean
-        get() = !Household.adult && DesktopHealth.armed(
-            wanted, boot, preferences.getInt(ARMED_BOOT, Int.MIN_VALUE).takeUnless { it == Int.MIN_VALUE },
+        get() = DesktopHealth.armed(
+            wanted, boot, preferences.getInt(ARMED_BOOT, Int.MIN_VALUE).takeUnless { it == Int.MIN_VALUE }, Household.adult,
         )
 
     val authorized: Boolean
@@ -74,11 +76,16 @@ internal class DesktopGuard(context: Context) {
     fun enable() = preferences.edit().putBoolean(ENABLED, true).apply()
 
     fun enterChildHome() {
-        if (!wanted || armed) return
+        if (!wanted || Household.adult) return
+        lastChildFocus = SystemClock.uptimeMillis()
+        if (armed) return
         preferences.edit().putInt(ARMED_BOOT, boot).apply()
     }
 
-    fun leaveChildHome() = preferences.edit().remove(ARMED_BOOT).apply()
+    fun leaveChildHome() {
+        // Opening settings while in adult mode must not permanently disarm the child profile.
+        if (!Household.adult) preferences.edit().remove(ARMED_BOOT).apply()
+    }
 
     fun disable() = preferences.edit().remove(ARMED_BOOT).remove(SWITCHES).putBoolean(ENABLED, false).apply()
 
@@ -97,6 +104,10 @@ internal class DesktopGuard(context: Context) {
         private const val HEARTBEAT_BOOT = "heartbeat_boot"
         // The service and the activity use the same application process.
         private val processSession = UUID.randomUUID().toString()
+        // Shared by the two entry activities and the service. An old Recents event or
+        // pending usage check must not interrupt the newly focused shelf or PIN page.
+        var lastChildFocus: Long = -1L
+            private set
     }
 }
 
@@ -109,10 +120,23 @@ class HomeReturnService : AccessibilityService() {
     private var lastAttempt = -2000L
     private var lastTarget: String? = null
     private val handler = Handler(Looper.getMainLooper())
+    private val modeListener: () -> Unit = { subscribe() }
+    private var subscribed = false
+    private var armedAtSubscription = false
+    private var generation = 0L
+    private val worker = Executors.newSingleThreadExecutor()
+    private val usage by lazy { UsageAccess(applicationContext) }
+    private var checking = false
+    private var since = 0L
+    private var pending = false
+    private val confirm = Runnable { pending = false; checkForeground() }
     private val beat = object : Runnable {
         override fun run() {
             if (!connected) return
-            guard.heartbeat(serviceInfo != null)
+            // A binder can reconnect with the manifest defaults (no package subscription).
+            if (!subscribed || armedAtSubscription != guard.armed || !subscriptionIntact()) subscribe()
+            else guard.heartbeat(true)
+            checkForeground()
             handler.postDelayed(this, DesktopHealth.HEARTBEAT_INTERVAL_MS)
         }
     }
@@ -132,6 +156,7 @@ class HomeReturnService : AccessibilityService() {
     override fun onCreate() {
         super.onCreate()
         guard.listen(settingsListener)
+        Household.listen(this, modeListener)
         val filter =
             IntentFilter().apply {
                 addAction(Intent.ACTION_PACKAGE_ADDED)
@@ -147,22 +172,43 @@ class HomeReturnService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         connected = true
-        subscribe()
         handler.removeCallbacks(beat)
-        beat.run()
+        subscribe(reconnected = true)
+        checkForeground()
+        handler.postDelayed(beat, DesktopHealth.HEARTBEAT_INTERVAL_MS)
     }
 
-    private fun subscribe() {
+    private fun subscriptionIntact(): Boolean = runCatching {
+        val info = serviceInfo ?: return@runCatching false
+        val packages = homes.mapTo(mutableSetOf()) { it.packageName } + watched
+        if (packages.isEmpty()) info.eventTypes == 0
+        else info.eventTypes == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+            info.packageNames?.toSet() == packages
+    }.getOrDefault(false)
+
+    private fun subscribe(reconnected: Boolean = false) {
         if (!connected) return
-        homes = if (guard.armed) otherHomes() else emptySet()
-        val info = serviceInfo ?: return
-        val launchers = homes.mapTo(mutableSetOf()) { it.packageName }
-        watched = if (guard.armed && guard.protectSwitches) {
-            runCatching { switchTargets() - launchers }.getOrDefault(emptySet())
-        } else emptySet()
-        info.packageNames = (launchers + watched).toTypedArray()
-        info.eventTypes = if (homes.isEmpty() && watched.isEmpty()) 0 else AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-        serviceInfo = info
+        generation++
+        handler.removeCallbacks(confirm)
+        pending = false
+        lastTarget = null
+        armedAtSubscription = guard.armed
+        // A fresh opt-in starts now. A reconnect can cover the short delivery gap.
+        since = System.currentTimeMillis() - if (reconnected && armedAtSubscription) 4000L else 0L
+        subscribed = runCatching {
+            val info = serviceInfo ?: return@runCatching false
+            homes = if (armedAtSubscription) otherHomes() else emptySet()
+            val launchers = homes.mapTo(mutableSetOf()) { it.packageName }
+            watched = if (armedAtSubscription && guard.protectSwitches)
+                switchTargets() - launchers else emptySet()
+            info.packageNames = (launchers + watched).toTypedArray()
+            info.eventTypes = if (homes.isEmpty() && watched.isEmpty()) 0
+                else AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+            serviceInfo = info
+            true
+        }.getOrDefault(false)
+        // A failed package query is not a healthy connection. Retry at the next heartbeat.
+        guard.heartbeat(subscribed)
     }
 
     // Do not subscribe to system settings, permission dialogs, the installer, calls or keyboards.
@@ -198,34 +244,86 @@ class HomeReturnService : AccessibilityService() {
             }
             .toSet()
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (
-            event == null ||
-                event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
-                event.contentChangeTypes != 0 ||
-                !guard.armed
-        )
-            return
-        val pkg = event.packageName?.toString() ?: return
-        val name = event.className?.toString() ?: return
-        if (name.isBlank()) return
-        val home = ComponentName.createRelative(pkg, name) in homes
-        if (!home && (pkg !in watched || !guard.protectSwitches ||
-                name.startsWith("android.widget.") || name.startsWith("android.view."))) return
-        val now = SystemClock.uptimeMillis()
-        if (!SwitchPolicy.acceptEvent(now, event.eventTime, lastAttempt, pkg == lastTarget, home)) return
-        if (
-            !getSystemService(PowerManager::class.java).isInteractive ||
-                getSystemService(KeyguardManager::class.java).isKeyguardLocked
-        )
-            return
+    private fun canCheck() =
+        connected && subscribed && guard.armed && guard.protectSwitches && watched.isNotEmpty() &&
+            Household.unlocked(this)
 
+    private fun confirmSoon() {
+        if (!pending) pending = handler.postDelayed(confirm, 400L)
+    }
+
+    // Confirm ambiguous window events, silent background-launch refusals and Recents restores
+    // with no window event. Reuse the service heartbeat, never poll while locked or opted out.
+    private fun checkForeground() {
+        val now = System.currentTimeMillis()
+        if (!canCheck() || !usage.granted) {
+            since = now
+            return
+        }
+        if (checking) return
+        val focus = DesktopGuard.lastChildFocus
+        val from = SwitchPolicy.lookBackStart(now, since, SystemClock.uptimeMillis(), focus)
+        if (from >= now) {
+            since = now
+            return
+        }
+        val token = generation
+        val packages = watched
+        val started = SystemClock.elapsedRealtime()
+        checking = true
+        worker.execute {
+            val target = runCatching {
+                val events = getSystemService(UsageStatsManager::class.java).queryEvents(from, now)
+                    ?: return@runCatching null
+                val window = RecentSwitch(from, now)
+                val e = UsageEvents.Event()
+                while (events.hasNextEvent() && events.getNextEvent(e)) {
+                    when (e.eventType) {
+                        UsageEvents.Event.ACTIVITY_RESUMED -> window.observe(e.timeStamp, e.packageName, true)
+                        UsageEvents.Event.ACTIVITY_PAUSED -> window.observe(e.timeStamp, e.packageName, false)
+                        UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.KEYGUARD_SHOWN ->
+                            window.observe(e.timeStamp, null, false)
+                    }
+                }
+                window.target(packages)
+            }.getOrNull()
+            handler.post {
+                checking = false
+                if (token != generation || focus != DesktopGuard.lastChildFocus || !canCheck() || !usage.granted ||
+                    SystemClock.elapsedRealtime() - started > 750L) return@post
+                since = now
+                if (target != null) consider(target, home = false, confirmed = true)
+            }
+        }
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event == null || event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
+            !connected || !subscribed || !guard.armed || !Household.unlocked(this)) return
+        if (event.eventTime < DesktopGuard.lastChildFocus) return
+        val pkg = event.packageName?.toString() ?: return
+        val name = event.className?.toString()
+        val home = !name.isNullOrBlank() && ComponentName.createRelative(pkg, name) in homes
+        if (!home && (pkg !in watched || !guard.protectSwitches)) return
+        val now = SystemClock.uptimeMillis()
+        if (!SwitchPolicy.acceptEvent(now, event.eventTime, lastAttempt, pkg == lastTarget, home) ||
+            SwitchPolicy.needsConfirmation(name, event.contentChangeTypes)) {
+            if (!home) confirmSoon()
+            return
+        }
+        consider(pkg, home, confirmed = false)
+    }
+
+    private fun consider(pkg: String, home: Boolean, confirmed: Boolean) {
+        val now = SystemClock.uptimeMillis()
+        if (confirmed && !SwitchPolicy.acceptEvent(now, now, lastAttempt, pkg == lastTarget, home)) return
         if (!home) {
-            val family = Family.get(this)
-            if (!family.pin.onboarded) return
+            val family = runCatching { Family.get(this) }.getOrNull() ?: return
+            if (!family.pin.onboarded || family.restAlerts.showingRest) return
             val reading = runCatching { family.data.transact() }.getOrNull() ?: return
             if (!SwitchPolicy.returnToShelf(guard.armed, guard.protectSwitches, Household.adult, pkg,
                     reading.gate, reading.book.sessionApp)) return
+            if (!confirmed) confirmSoon()
         }
         lastAttempt = now
         lastTarget = pkg
@@ -243,6 +341,8 @@ class HomeReturnService : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         connected = false
+        generation++
+        handler.removeCallbacks(confirm)
         handler.removeCallbacks(beat)
         guard.heartbeat(false)
         return super.onUnbind(intent)
@@ -250,8 +350,12 @@ class HomeReturnService : AccessibilityService() {
 
     override fun onDestroy() {
         connected = false
+        generation++
+        handler.removeCallbacks(confirm)
         handler.removeCallbacks(beat)
         guard.heartbeat(false)
+        worker.shutdownNow()
+        Household.unlisten(modeListener)
         guard.unlisten(settingsListener)
         unregisterReceiver(packageListener)
         super.onDestroy()
